@@ -1,0 +1,72 @@
+# Esperimento 5 diviso tra più macchine (GitHub Actions). Si lancia a mano da "Actions" -> "Run workflow".
+name: esperimento5
+on:
+  workflow_dispatch:
+    inputs:
+      parti:
+        description: "numero di macchine (semi divisi in parti uguali)"
+        default: "20"
+      semi:
+        description: "semi totali per 5a e 5b"
+        default: "100"
+      semi_5c:
+        description: "semi totali con il 5c (i primi)"
+        default: "100"
+      passi:
+        description: "passi di esplorazione"
+        default: "3000"
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - id: p
+        run: python3 -c "import json;print('parti='+json.dumps(list(range(int('${{ inputs.parti }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.piano.outputs.parti) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1" pytest
+      - name: corse
+        run: |
+          N=${{ inputs.semi }}; P=${{ inputs.parti }}; K=${{ matrix.parte }}
+          DA=$(( K * N / P )); A=$(( (K + 1) * N / P ))
+          nproc
+          python -m esperimenti.esperimento5 $((A - DA)) $((A - DA)) ${{ inputs.semi_5c }} ${{ inputs.passi }} --da $DA --parte p$K | tee risultati_p$K.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ matrix.parte }}
+          path: risultati/esperimento5_p*.json.gz
+
+  unisci:
+    needs: corse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m esperimenti.unisci5 parti/*.json.gz | tee risultati/riassunto5.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento5-completo
+          path: |
+            risultati/esperimento5.json.gz
+            risultati/riassunto5.txt
