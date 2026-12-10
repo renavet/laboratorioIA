@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import re
 import time
 import urllib.error
@@ -25,7 +26,8 @@ class Modello:
 
     def conti(self) -> dict:
         return {"chiamate": self.chiamate, "token_ingresso": self.token_ingresso,
-                "token_uscita": self.token_uscita, "secondi": round(self.secondi, 1)}
+                "token_uscita": self.token_uscita, "secondi": round(self.secondi, 1),
+                "errori": getattr(self, "errori", 0)}
 
 
 class Finto(Modello):
@@ -42,6 +44,12 @@ class Finto(Modello):
         i = min(self.chiamate - 1, len(self.risposte) - 1)
         r = self.risposte[i]
         return r(messaggi) if callable(r) else r
+
+
+def _diario(riga):
+    """Righe di servizio su stderr (si vedono nel log di GitHub Actions); GEMINI_DIARIO=0 le spegne."""
+    if os.environ.get("GEMINI_DIARIO", "1") != "0":
+        print(time.strftime("%H:%M:%S"), riga, file=sys.stderr, flush=True)
 
 
 class Gemini(Modello):
@@ -75,6 +83,8 @@ class Gemini(Modello):
                     risposta = json.loads(r.read())
             except urllib.error.HTTPError as e:
                 testo = e.read().decode(errors="replace")
+                self.errori = getattr(self, "errori", 0) + 1
+                _diario(f"Gemini {e.code} dopo {time.time() - t0:.0f} s: {' '.join(testo.split())[:300]}")
                 if e.code in (429, 500, 502, 503, 504) and tentativo < self.tentativi - 1:
                     m = re.search(r'"retryDelay":\s*"(\d+)', testo)
                     time.sleep(max(attesa, float(m.group(1)) + 1 if m else 0))
@@ -82,6 +92,8 @@ class Gemini(Modello):
                     continue
                 raise RuntimeError(f"Gemini {e.code}: {testo[:500]}") from None
             except (urllib.error.URLError, TimeoutError) as e:
+                self.errori = getattr(self, "errori", 0) + 1
+                _diario(f"Gemini irraggiungibile: {e}")
                 if tentativo < self.tentativi - 1:
                     time.sleep(attesa)
                     attesa = min(attesa * 2, 300)
@@ -92,6 +104,8 @@ class Gemini(Modello):
             uso = risposta.get("usageMetadata", {})
             self.token_ingresso += uso.get("promptTokenCount", 0)
             self.token_uscita += uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)
+            _diario(f"chiamata {self.chiamate}: {time.time() - t0:.0f} s, token {uso.get('promptTokenCount', 0)} + "
+                    f"{uso.get('candidatesTokenCount', 0)} (pensiero {uso.get('thoughtsTokenCount', 0)})")
             try:
                 parti = risposta["candidates"][0]["content"]["parts"]
             except (KeyError, IndexError):

@@ -54,6 +54,7 @@ def corsa(esperimento, strategia, anonimi, seme, passi, n_6c):
     t0 = time.time()
     rng = random.Random(seme)
     c = CervelloLLM(seme, crea("gemini"), anonimi=anonimi, max_chiamate=_MAX_CHIAMATE)
+    print(f"inizio {esperimento} {strategia}{' anonimi' if anonimi else ''} seme {seme}", file=sys.stderr, flush=True)
     scegli = scegli_casuale if strategia == "casuale" else CuriositaPianificata()
     fai_6c = esperimento == "6a" and strategia == "casuale" and seme < n_6c
     controlli, istantanee = {}, {}
