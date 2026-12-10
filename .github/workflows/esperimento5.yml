@@ -15,6 +15,9 @@ on:
       passi:
         description: "passi di esplorazione"
         default: "3000"
+      strategie:
+        description: "strategie di esplorazione, separate da virgole"
+        default: "casuale,curiosa,pianificata"
 
 jobs:
   piano:
@@ -44,7 +47,7 @@ jobs:
           N=${{ inputs.semi }}; P=${{ inputs.parti }}; K=${{ matrix.parte }}
           DA=$(( K * N / P )); A=$(( (K + 1) * N / P ))
           nproc
-          python -m esperimenti.esperimento5 $((A - DA)) $((A - DA)) ${{ inputs.semi_5c }} ${{ inputs.passi }} --da $DA --parte p$K | tee risultati_p$K.txt
+          python -m esperimenti.esperimento5 $((A - DA)) $((A - DA)) ${{ inputs.semi_5c }} ${{ inputs.passi }} --da $DA --parte p$K --strategie ${{ inputs.strategie }} | tee risultati_p$K.txt
       - uses: actions/upload-artifact@v4
         with:
           name: parte-${{ matrix.parte }}

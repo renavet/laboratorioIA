@@ -1,6 +1,6 @@
 """Esperimenti della Fase 5: il cervello a reti neurali (insieme di 5 reti).
 
-  python3 -m esperimenti.esperimento5 [semi_5a] [semi_5b] [semi_5c] [passi] [--da K] [--parte NOME]
+  python3 -m esperimenti.esperimento5 [semi_5a] [semi_5b] [semi_5c] [passi] [--da K] [--parte NOME] [--strategie casuale,curiosa,...]
   (default 100 100 100 3000)
 
 Per dividere il lavoro tra più macchine: --da K fa usare i semi K, K+1, ... (semi_5a e semi_5b sono
@@ -46,7 +46,7 @@ from pianifica import CuriositaPianificata
 
 PARAM2 = {"max_chiavi": 2, "max_porte": 2}
 OGNI_LIVELLO, OGNI_MISURA = 50, 10
-CONTROLLI = (100, 300, 1000, 3000)
+CONTROLLI = (100, 300, 1000, 3000, 10000, 30000)
 SOGLIE = (0.95, 0.99, 1.0)
 BUDGET_5C = (100, 400, 3000)
 MODI_5C = ("ripianifica", "ottimista")
@@ -148,6 +148,11 @@ def main():
         i = argv.index("--da")
         da = int(argv[i + 1])
         del argv[i:i + 2]
+    strategie = STRATEGIE
+    if "--strategie" in argv:
+        i = argv.index("--strategie")
+        strategie = tuple(argv[i + 1].split(","))
+        del argv[i:i + 2]
     if "--parte" in argv:
         i = argv.index("--parte")
         parte = argv[i + 1]
@@ -160,9 +165,9 @@ def main():
     with multiprocessing.Pool() as pool:
         compiti = pool.map(genera_compiti, range(min(10, max(n5c, 1))))
     # i lavori più lunghi (CNN) per primi, così i processi finiscono insieme
-    lavori = [("5a", "cnn", strat, s, passi, strat == "casuale", n5c) for strat in STRATEGIE[::-1]
+    lavori = [("5a", "cnn", strat, s, passi, strat == "casuale", n5c) for strat in strategie[::-1]
               for s in range(da, da + n5a)]
-    lavori += [("5a", "mlp", strat, s, passi, strat == "casuale", 0) for strat in STRATEGIE for s in range(da, da + n5a)]
+    lavori += [("5a", "mlp", strat, s, passi, strat == "casuale", 0) for strat in strategie for s in range(da, da + n5a)]
     lavori += [("5b", "griglia", "casuale", s, passi, True, 0) for s in range(da, da + n5b)]
     out = {"5a": [], "5b": [], "5c": [], "passi": passi}
     t0 = time.time()
