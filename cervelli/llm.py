@@ -58,6 +58,9 @@ def _estrai_codice(testo: str) -> str:
     return testo if "def step" in testo else ""
 
 
+MAX_MEMO = 20000  # stati ricordati con le previsioni dei programmi
+
+
 class CervelloLLM(WorldModel):
     def __init__(self, seme: int = 0, modello=None, anonimi: bool = False, n_programmi: int = 3,
                  prime: int = 20, max_chiamate: int = 60):
@@ -246,6 +249,8 @@ class CervelloLLM(WorldModel):
                 if all(r is not None and self._stato_da(t.prima, r[0], r[1]) == t.dopo for t, r in zip(nuove, ris)):
                     rimasti.append(p)
                 else:
+                    if getattr(self, "_ultimo_smentito", None) is not None:
+                        self._ultimo_smentito.chiudi()
                     self._ultimo_smentito = p
             if len(rimasti) != len(self.programmi):
                 self.eventi.append((self.passo, "smentiti", len(self.programmi) - len(rimasti)))
@@ -271,6 +276,8 @@ class CervelloLLM(WorldModel):
         nuovi = list(dict.fromkeys(s for s in stati if (s, self.versione) not in self._memo))
         if not nuovi:
             return
+        if len(self._memo) + len(nuovi) > MAX_MEMO:  # la pianificazione visita moltissimi stati: si svuota
+            self._memo = {}
         casi = [self._caso(s, a) for s in nuovi for a in AZIONI]
         per_programma = [p.esegui(casi) for p in self.programmi]
         for i, s in enumerate(nuovi):
