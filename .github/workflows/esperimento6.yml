@@ -1,0 +1,103 @@
+# Esperimento 6: Gemini scrive le regole del mondo come codice. Si lancia a mano da "Actions" -> "Run workflow".
+# Serve il segreto del repository GEMINI_API_KEY. Poche parti in parallelo: la quota gratuita ha un limite al minuto.
+name: esperimento6
+on:
+  workflow_dispatch:
+    inputs:
+      parti:
+        description: "numero di macchine (semi divisi in parti uguali)"
+        default: "1"
+      semi:
+        description: "semi totali"
+        default: "1"
+      semi_6c:
+        description: "semi con il 6c (i primi)"
+        default: "1"
+      passi:
+        description: "passi di esplorazione"
+        default: "3000"
+      esperimenti:
+        description: "esperimenti, separati da virgole"
+        default: "6a,6b"
+      modello:
+        description: "modello Gemini"
+        default: "gemini-2.5-flash"
+      intervallo:
+        description: "secondi minimi tra due chiamate (per macchina)"
+        default: "7"
+      max_chiamate:
+        description: "chiamate massime al modello per corsa"
+        default: "60"
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - name: controllo della chiave e modelli disponibili
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then echo "Manca il segreto GEMINI_API_KEY"; exit 1; fi
+          curl -sf -H "x-goog-api-key: $GEMINI_API_KEY" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000" \
+            | python3 -c "import json,sys;[print(m['name']) for m in json.load(sys.stdin).get('models',[]) if 'generateContent' in m.get('supportedGenerationMethods',[])]"
+      - id: p
+        run: python3 -c "import json;print('parti='+json.dumps(list(range(int('${{ inputs.parti }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.piano.outputs.parti) }}
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ inputs.modello }}
+      GEMINI_INTERVALLO: ${{ inputs.intervallo }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1" pytest
+      - name: test
+        run: python -m pytest -q tests/test_llm.py
+      - name: corse
+        run: |
+          N=${{ inputs.semi }}; P=${{ inputs.parti }}; K=${{ matrix.parte }}
+          DA=$(( K * N / P )); A=$(( (K + 1) * N / P ))
+          python -m esperimenti.esperimento6 $((A - DA)) ${{ inputs.passi }} --semi-6c ${{ inputs.semi_6c }} --da $DA --parte p$K \
+            --esperimenti ${{ inputs.esperimenti }} --processi 1 --max-chiamate ${{ inputs.max_chiamate }} | tee risultati_p$K.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parte-${{ matrix.parte }}
+          path: |
+            risultati/esperimento6_p*.json.gz
+            risultati_p*.txt
+
+  unisci:
+    needs: corse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m esperimenti.unisci6 parti/*.json.gz | tee risultati/riassunto6.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento6-completo
+          path: |
+            risultati/esperimento6.json.gz
+            risultati/riassunto6.txt
+            parti/*.txt

@@ -1,0 +1,106 @@
+"""Fase 6: interfaccia unica verso i modelli linguistici.
+
+Ogni modello ha `chiedi(messaggi, temperatura) -> testo`, dove messaggi è una lista di
+(ruolo, testo) con ruolo "utente" o "modello", e tiene il conto di chiamate, token e secondi.
+
+- Gemini: API REST di Google (chiave nella variabile d'ambiente GEMINI_API_KEY). Solo libreria standard.
+- Finto: risposte preparate, per i test (nessuna rete).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+
+
+class Modello:
+    def __init__(self):
+        self.chiamate = 0
+        self.token_ingresso = 0
+        self.token_uscita = 0
+        self.secondi = 0.0
+
+    def conti(self) -> dict:
+        return {"chiamate": self.chiamate, "token_ingresso": self.token_ingresso,
+                "token_uscita": self.token_uscita, "secondi": round(self.secondi, 1)}
+
+
+class Finto(Modello):
+    """Restituisce in ordine le risposte date (l'ultima si ripete). Ricorda i prompt ricevuti."""
+
+    def __init__(self, risposte):
+        super().__init__()
+        self.risposte = list(risposte)
+        self.ricevuti = []
+
+    def chiedi(self, messaggi, temperatura=0.0):
+        self.ricevuti.append(messaggi)
+        self.chiamate += 1
+        i = min(self.chiamate - 1, len(self.risposte) - 1)
+        r = self.risposte[i]
+        return r(messaggi) if callable(r) else r
+
+
+class Gemini(Modello):
+    URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+    def __init__(self, modello=None, chiave=None, intervallo=None, tentativi=8):
+        super().__init__()
+        self.modello = modello or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.chiave = chiave or os.environ["GEMINI_API_KEY"]
+        self.intervallo = float(intervallo if intervallo is not None else os.environ.get("GEMINI_INTERVALLO", "5"))
+        self.tentativi = tentativi
+        self._ultima = 0.0
+
+    def chiedi(self, messaggi, temperatura=0.0):
+        corpo = {"contents": [{"role": "user" if r == "utente" else "model", "parts": [{"text": t}]}
+                              for r, t in messaggi],
+                 "generationConfig": {"temperature": temperatura}}
+        dati = json.dumps(corpo).encode()
+        attesa = 10.0
+        for tentativo in range(self.tentativi):
+            pausa = self._ultima + self.intervallo - time.time()
+            if pausa > 0:
+                time.sleep(pausa)
+            t0 = time.time()
+            self._ultima = t0
+            req = urllib.request.Request(self.URL.format(self.modello), data=dati, method="POST",
+                                         headers={"Content-Type": "application/json",
+                                                  "x-goog-api-key": self.chiave})
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    risposta = json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                testo = e.read().decode(errors="replace")
+                if e.code in (429, 500, 502, 503, 504) and tentativo < self.tentativi - 1:
+                    m = re.search(r'"retryDelay":\s*"(\d+)', testo)
+                    time.sleep(max(attesa, float(m.group(1)) + 1 if m else 0))
+                    attesa = min(attesa * 2, 300)
+                    continue
+                raise RuntimeError(f"Gemini {e.code}: {testo[:500]}") from None
+            except (urllib.error.URLError, TimeoutError) as e:
+                if tentativo < self.tentativi - 1:
+                    time.sleep(attesa)
+                    attesa = min(attesa * 2, 300)
+                    continue
+                raise RuntimeError(f"Gemini irraggiungibile: {e}") from None
+            self.secondi += time.time() - t0
+            self.chiamate += 1
+            uso = risposta.get("usageMetadata", {})
+            self.token_ingresso += uso.get("promptTokenCount", 0)
+            self.token_uscita += uso.get("candidatesTokenCount", 0) + uso.get("thoughtsTokenCount", 0)
+            try:
+                parti = risposta["candidates"][0]["content"]["parts"]
+            except (KeyError, IndexError):
+                return ""
+            return "".join(p.get("text", "") for p in parti if not p.get("thought"))
+        raise RuntimeError("Gemini: troppi tentativi")
+
+
+def crea(nome: str, **kw) -> Modello:
+    if nome == "gemini":
+        return Gemini(**kw)
+    raise ValueError(f"modello linguistico sconosciuto: {nome!r}")
