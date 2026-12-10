@@ -81,7 +81,7 @@ jobs:
 
   unisci:
     needs: corse
-    if: always()
+    if: always() && needs.corse.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
