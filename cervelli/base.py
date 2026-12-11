@@ -11,7 +11,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import NamedTuple
 
-from mondo import BLOCCO, CHIAVE, DIREZIONI, PORTA, Stato, cella
+from mondo import BLOCCO, CHIAVE, DIREZIONI, PORTA, TV, Stato, cella
 
 # I tre esiti possibili di un'azione.
 SI_MUOVE_AGENTE = "agente"
@@ -22,6 +22,9 @@ ESITI = (SI_MUOVE_AGENTE, SI_MUOVONO_ENTRAMBI, NULLA)
 RACCOGLIE = "raccoglie"
 APRE = "apre"
 ESITI_2 = ESITI + (RACCOGLIE, APRE)
+# Fase 7: la TV cambia canale (i canali sono due: 0 e 1).
+CAMBIA_CANALE = "cambia canale"
+ESITI_7 = ESITI_2 + (CAMBIA_CANALE,)
 
 
 class Transizione(NamedTuple):
@@ -43,7 +46,9 @@ def situazione(stato: Stato, azione: str) -> tuple[str, str]:
 
 
 def esito(t: Transizione) -> str:
-    """Classifica una transizione osservata in uno dei tre esiti."""
+    """Classifica una transizione osservata in uno degli esiti."""
+    if t.dopo.canale != t.prima.canale:
+        return CAMBIA_CANALE
     if t.dopo.agente == t.prima.agente:
         return NULLA
     if t.dopo.tasca > t.prima.tasca:
@@ -60,6 +65,12 @@ def applica(stato: Stato, azione: str, e: str) -> Stato:
     if e == NULLA:
         return stato
     dx, dy = DIREZIONI[azione]
+    if e == CAMBIA_CANALE:  # Fase 7: cambia canale solo spingendo una TV; altrove non succede nulla
+        x, y = stato.agente
+        if cella(stato, (x + dx, y + dy)) != TV:
+            return stato
+        return Stato(stato.larghezza, stato.altezza, stato.agente, stato.muri, stato.blocchi, stato.chiavi,
+                     stato.porte, stato.tasca, stato.tv, 1 - stato.canale)
     x, y = stato.agente
     davanti, dietro = (x + dx, y + dy), (x + 2 * dx, y + 2 * dy)
     blocchi, chiavi, porte, tasca = stato.blocchi, stato.chiavi, stato.porte, stato.tasca
@@ -70,7 +81,8 @@ def applica(stato: Stato, azione: str, e: str) -> Stato:
         chiavi, tasca = chiavi - {davanti}, tasca + 1
     elif e == APRE and cella(stato, davanti) == PORTA:
         porte, tasca = porte - {davanti}, max(tasca - 1, 0)
-    return Stato(stato.larghezza, stato.altezza, davanti, stato.muri, blocchi, chiavi, porte, tasca)
+    return Stato(stato.larghezza, stato.altezza, davanti, stato.muri, blocchi, chiavi, porte, tasca,
+                 stato.tv, stato.canale)
 
 
 class WorldModel(ABC):

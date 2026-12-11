@@ -13,3 +13,6 @@ scaricano dall'artefatto `esperimento5-completo`.
 Esperimento 6 (Fase 6): serve il segreto del repository `GEMINI_API_KEY`. Actions -> esperimento6 -> Run workflow;
 risultati nell'artefatto `esperimento6-completo`. Il codice scritto dal modello gira in un processo separato
 con limiti di tempo e memoria (`recinto.py`).
+
+Esperimento 7 (Fase 7, TV rumorosa: `mondo.step7`, `cervelli/simbolico7.py`, `curiosita7.py`): Actions -> esperimento7
+-> Run workflow; risultati nell'artefatto `esperimento7-completo`.

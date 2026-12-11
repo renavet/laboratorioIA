@@ -1,0 +1,75 @@
+# Esperimento 7 (TV rumorosa) diviso tra più macchine (GitHub Actions). Si lancia a mano da "Actions" -> "Run workflow".
+name: esperimento7
+on:
+  workflow_dispatch:
+    inputs:
+      parti:
+        description: "numero di macchine (semi divisi in parti uguali)"
+        default: "20"
+      semi:
+        description: "semi totali"
+        default: "1000"
+      passi:
+        description: "passi di esplorazione"
+        default: "3000"
+      esperimenti:
+        description: "esperimenti, separati da virgole"
+        default: "7a,7b,7c"
+      limite:
+        description: "secondi massimi per corsa"
+        default: "1800"
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - id: p
+        run: python3 -c "import json;print('parti='+json.dumps(list(range(int('${{ inputs.parti }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.piano.outputs.parti) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1" pytest
+      - name: corse
+        run: |
+          N=${{ inputs.semi }}; P=${{ inputs.parti }}; K=${{ matrix.parte }}
+          DA=$(( K * N / P )); A=$(( (K + 1) * N / P ))
+          nproc
+          python -m esperimenti.esperimento7 $((A - DA)) ${{ inputs.passi }} --da $DA --parte p$K --esperimenti ${{ inputs.esperimenti }} --limite ${{ inputs.limite }} | tee risultati_p$K.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ matrix.parte }}
+          path: risultati/esperimento7_p*.json.gz
+
+  unisci:
+    needs: corse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m esperimenti.unisci7 parti/*.json.gz | tee risultati/riassunto7.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento7-completo
+          path: |
+            risultati/esperimento7.json.gz
+            risultati/riassunto7.txt

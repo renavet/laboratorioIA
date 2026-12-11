@@ -1,6 +1,6 @@
 """Il mondo a griglia: stato, regole, disegno ASCII e generatore di livelli.
 
-Fase 1: muri e blocchi. Fase 2: chiavi, porte e la tasca dell'agente.
+Fase 1: muri e blocchi. Fase 2: chiavi, porte e la tasca dell'agente. Fase 7: la TV rumorosa.
 Senza chiavi e porte il comportamento (e l'uso del generatore casuale) è identico alla Fase 1.
 Solo libreria standard.
 """
@@ -14,6 +14,8 @@ MURO = "muro"
 BLOCCO = "blocco"
 CHIAVE = "chiave"
 PORTA = "porta"
+TV = "tv"
+N_CANALI = 2
 
 AZIONI = ("su", "giu", "sinistra", "destra")
 DIREZIONI = {
@@ -36,6 +38,8 @@ class Stato:
     chiavi: frozenset[Pos] = frozenset()
     porte: frozenset[Pos] = frozenset()
     tasca: int = 0           # chiavi raccolte e non ancora usate
+    tv: frozenset[Pos] = frozenset()  # Fase 7: caselle TV (ostacoli); cambiano canale a caso se spinte
+    canale: int = 0                   # il canale mostrato dalle TV
 
 
 def _dentro(stato: Stato, pos: Pos) -> bool:
@@ -45,13 +49,14 @@ def _dentro(stato: Stato, pos: Pos) -> bool:
 
 def _con(stato: Stato, **cambi) -> Stato:
     campi = dict(larghezza=stato.larghezza, altezza=stato.altezza, agente=stato.agente, muri=stato.muri,
-                 blocchi=stato.blocchi, chiavi=stato.chiavi, porte=stato.porte, tasca=stato.tasca)
+                 blocchi=stato.blocchi, chiavi=stato.chiavi, porte=stato.porte, tasca=stato.tasca,
+                 tv=stato.tv, canale=stato.canale)
     campi.update(cambi)
     return Stato(**campi)
 
 
 def cella(stato: Stato, pos: Pos) -> str:
-    """MURO, BLOCCO, CHIAVE, PORTA o VUOTO. Fuori griglia vale MURO; la casella dell'agente vale VUOTO."""
+    """MURO, BLOCCO, CHIAVE, PORTA, TV o VUOTO. Fuori griglia vale MURO; la casella dell'agente vale VUOTO."""
     if not _dentro(stato, pos) or pos in stato.muri:
         return MURO
     if pos in stato.blocchi:
@@ -60,6 +65,8 @@ def cella(stato: Stato, pos: Pos) -> str:
         return CHIAVE
     if pos in stato.porte:
         return PORTA
+    if pos in stato.tv:
+        return TV
     return VUOTO
 
 
@@ -81,30 +88,59 @@ def step(stato: Stato, azione: str) -> Stato:
         return _con(stato, agente=davanti, chiavi=stato.chiavi - {davanti}, tasca=stato.tasca + 1)
     if tipo == PORTA and stato.tasca > 0:
         return _con(stato, agente=davanti, porte=stato.porte - {davanti}, tasca=stato.tasca - 1)
-    return stato  # muro, blocco bloccato, porta senza chiave
+    return stato  # muro, blocco bloccato, porta senza chiave, TV (nel passo deterministico)
 
 
-SIMBOLI = {MURO: "#", BLOCCO: "B", CHIAVE: "K", PORTA: "D", VUOTO: "."}
+RUMORI = ("forte", "raro")
+P_RARO = 0.2
+
+
+def step7(stato: Stato, azione: str, rng: random.Random, rumore: str = "forte") -> Stato:
+    """Fase 7: come step, ma spingere contro una TV ne cambia il canale (0 o 1) a caso.
+
+    forte: nuovo canale a caso tra i due (metà delle volte cambia, metà resta).
+    raro: cambia canale con probabilità P_RARO, altrimenti nulla.
+    Il generatore `rng` si usa solo quando l'agente spinge una TV.
+    """
+    if rumore not in RUMORI:
+        raise ValueError(f"rumore sconosciuto: {rumore!r}")
+    dx, dy = DIREZIONI[azione]
+    x, y = stato.agente
+    if cella(stato, (x + dx, y + dy)) != TV:
+        return step(stato, azione)
+    if rumore == "forte":
+        return _con(stato, canale=rng.randrange(N_CANALI))
+    if rng.random() < P_RARO:
+        return _con(stato, canale=1 - stato.canale)
+    return stato
+
+
+SIMBOLI = {MURO: "#", BLOCCO: "B", CHIAVE: "K", PORTA: "D", TV: "T", VUOTO: "."}
 
 
 def da_testo(testo: str) -> Stato:
-    """Stato da un disegno: '#' muro, '.' vuoto, 'A' agente, 'B' blocco, 'K' chiave, 'D' porta.
+    """Stato da un disegno: '#' muro, '.' vuoto, 'A' agente, 'B' blocco, 'K' chiave, 'D' porta, 'T' TV.
 
-    Una riga finale facoltativa "tasca: n" indica le chiavi in tasca (default 0).
+    Una riga finale facoltativa "tasca: n" indica le chiavi in tasca (default 0); prima di essa
+    una riga facoltativa "canale: n" il canale delle TV (default 0).
     """
     righe = [r.strip() for r in testo.strip().splitlines()]
-    tasca = 0
+    tasca = canale = 0
     if righe and righe[-1].startswith("tasca:"):
         tasca = int(righe.pop().split(":", 1)[1])
         if tasca < 0:
             raise ValueError("tasca negativa")
+    if righe and righe[-1].startswith("canale:"):
+        canale = int(righe.pop().split(":", 1)[1])
+        if not 0 <= canale < N_CANALI:
+            raise ValueError("canale fuori intervallo")
     if not righe or not righe[0]:
         raise ValueError("disegno vuoto")
     larghezza, altezza = len(righe[0]), len(righe)
     if any(len(r) != larghezza for r in righe):
         raise ValueError("righe di lunghezza diversa")
 
-    insiemi = {"#": set(), "B": set(), "K": set(), "D": set()}
+    insiemi = {"#": set(), "B": set(), "K": set(), "D": set(), "T": set()}
     agenti = []
     for y, riga in enumerate(righe):
         for x, c in enumerate(riga):
@@ -120,7 +156,7 @@ def da_testo(testo: str) -> Stato:
     if len(agenti) != 1:
         raise ValueError(f"serve esattamente un agente, trovati {len(agenti)}")
     return Stato(larghezza, altezza, agenti[0], frozenset(insiemi["#"]), frozenset(insiemi["B"]),
-                 frozenset(insiemi["K"]), frozenset(insiemi["D"]), tasca)
+                 frozenset(insiemi["K"]), frozenset(insiemi["D"]), tasca, frozenset(insiemi["T"]), canale)
 
 
 def disegna(stato: Stato) -> str:
@@ -129,6 +165,8 @@ def disegna(stato: Stato) -> str:
     for y in range(stato.altezza):
         righe.append("".join("A" if (x, y) == stato.agente else SIMBOLI[cella(stato, (x, y))]
                              for x in range(stato.larghezza)))
+    if stato.tv and stato.canale:
+        righe.append(f"canale: {stato.canale}")
     if stato.tasca:
         righe.append(f"tasca: {stato.tasca}")
     return "\n".join(righe)
@@ -142,19 +180,21 @@ def _varchi(muri: set[Pos], libere: list[Pos]) -> list[Pos]:
 
 def genera_livello(rng: random.Random, larghezza: int = 8, altezza: int = 8,
                    densita_muri: float = 0.10, densita_blocchi: float = 0.15,
-                   max_chiavi: int = 0, max_porte: int = 0) -> Stato:
+                   max_chiavi: int = 0, max_porte: int = 0, tv: int = 0) -> Stato:
     """Livello casuale riproducibile: usa solo `rng`.
 
     Con max_chiavi = max_porte = 0 (default) è identico al generatore della Fase 1.
     Altrimenti, dopo muri, blocchi e agente, mette da 0 a max_chiavi chiavi e da 0 a max_porte porte.
     Le porte vanno di preferenza nei varchi tra due muri. La tasca parte sempre da 0.
+    Fase 7: con tv > 0, alla fine, mette `tv` TV in caselle libere e sceglie il canale (con tv = 0
+    il generatore non cambia).
     """
     bordo = {(x, y) for x in range(larghezza) for y in range(altezza)
              if x in (0, larghezza - 1) or y in (0, altezza - 1)}
     interne = [(x, y) for y in range(1, altezza - 1) for x in range(1, larghezza - 1)]
     n_muri = round(densita_muri * len(interne))
     n_blocchi = round(densita_blocchi * len(interne))
-    if n_muri + n_blocchi + 1 + max_chiavi + max_porte > len(interne):
+    if n_muri + n_blocchi + 1 + max_chiavi + max_porte + tv > len(interne):
         raise ValueError("troppi oggetti per le caselle interne")
 
     scelte = rng.sample(interne, n_muri + n_blocchi + 1)
@@ -172,5 +212,11 @@ def genera_livello(rng: random.Random, larghezza: int = 8, altezza: int = 8,
         porte |= set(rng.sample(restanti, n_porte - len(porte)))
         restanti = [p for p in restanti if p not in porte]
         chiavi = set(rng.sample(restanti, rng.randint(0, max_chiavi)))
+    tvs, canale = set(), 0
+    if tv:
+        libere = [p for p in interne if p not in muri and p not in blocchi and p != agente
+                  and p not in chiavi and p not in porte]
+        tvs = set(rng.sample(libere, tv))
+        canale = rng.randrange(N_CANALI)
     return Stato(larghezza, altezza, agente, frozenset(muri), frozenset(blocchi),
-                 frozenset(chiavi), frozenset(porte), 0)
+                 frozenset(chiavi), frozenset(porte), 0, frozenset(tvs), canale)
