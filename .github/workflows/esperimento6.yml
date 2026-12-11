@@ -48,7 +48,7 @@ jobs:
   corse:
     needs: piano
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:

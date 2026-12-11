@@ -159,11 +159,17 @@ def main():
                   f"{r['strategia']}{' anonimi' if r['anonimi'] else ''} seme {r['seme']}: 100% a {r['passi_100']}, "
                   f"acc {r['acc_finale']:.3f}, chiamate {r['modello'].get('chiamate')}"
                   + (f", ERRORE {r['errore'][:120]}" if r["errore"] else ""), flush=True)
+            _salva(out, parte)  # dopo ogni corsa: se la macchina viene fermata, il lavoro fatto resta
+    _salva(out, parte)
+    stampa(out)
+
+
+def _salva(out, parte):
     os.makedirs("risultati", exist_ok=True)
     nome = f"risultati/esperimento6_{parte}.json.gz" if parte else "risultati/esperimento6.json.gz"
-    with gzip.open(nome, "wt") as f:
+    with gzip.open(nome + ".tmp", "wt") as f:
         json.dump(out, f)
-    stampa(out)
+    os.replace(nome + ".tmp", nome)
 
 
 def riassunto(valori, cifre=0):
