@@ -2,7 +2,7 @@
 
   python -m esperimenti.unisci6 risultati/esperimento6_*.json.gz
 
-Salva l'unione in risultati/esperimento6.json.gz. Controlla che nessun seme compaia due volte.
+Salva l'unione in risultati/esperimento6.json.gz. Se una corsa compare due volte si tiene quella senza errore.
 """
 from __future__ import annotations
 
@@ -24,10 +24,15 @@ def unisci(nomi):
             out[campo] = parte[campo]
         for k in ("6a", "6b", "6c"):
             out[k].extend(parte[k])
-    for k in ("6a", "6b"):
-        chiavi = [(r["strategia"], r["anonimi"], r["seme"]) for r in out[k]]
-        if len(chiavi) != len(set(chiavi)):
-            raise ValueError(f"semi ripetuti in {k}: le parti si sovrappongono")
+    for k in ("6a", "6b"):  # una corsa ripetuta (la prima finita con un errore): si tiene quella senza errore
+        migliori = {}
+        for r in out[k]:
+            chiave = (r["strategia"], r["anonimi"], r["seme"])
+            if chiave not in migliori or (migliori[chiave]["errore"] and not r["errore"]):
+                migliori[chiave] = r
+        if len(migliori) != len(out[k]):
+            print(f"{k}: {len(out[k]) - len(migliori)} corse ripetute scartate", file=sys.stderr)
+        out[k] = sorted(migliori.values(), key=lambda r: (r["seme"], r["strategia"], r["anonimi"]))
     return out
 
 

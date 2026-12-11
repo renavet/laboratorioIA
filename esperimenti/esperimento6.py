@@ -14,6 +14,7 @@ Salva risultati/esperimento6[_NOME].json.gz e stampa il riassunto. Le parti si u
 from __future__ import annotations
 
 import copy
+import glob
 import gzip
 import json
 import math
@@ -143,6 +144,7 @@ def main():
     esperimenti = _opzione(argv, "--esperimenti", "6a,6b").split(",")
     da = int(_opzione(argv, "--da", "0"))
     parte = _opzione(argv, "--parte", None)
+    salta_da = _opzione(argv, "--salta-da", None)
     processi = int(_opzione(argv, "--processi", "2"))
     max_chiamate = int(_opzione(argv, "--max-chiamate", "60"))
     arg = argv + ["5", "3000"][len(argv):]
@@ -152,6 +154,17 @@ def main():
     compiti = [genera_compiti(s) for s in range(min(10, max(n_6c, 1)))] if n_6c else []
     lavori = [(e, strat, anon, s, passi, n_6c) for s in range(da, da + semi)
               for e in esperimenti for strat, anon in COMBINAZIONI[e]]
+    if salta_da:  # si riprende un esperimento a puntate: le corse già salvate in quella cartella si saltano
+        fatte = set()
+        for nome in sorted(glob.glob(os.path.join(salta_da, "esperimento6_*.json.gz"))):
+            with gzip.open(nome, "rt") as f:
+                vecchio = json.load(f)
+            for e in ("6a", "6b"):
+                fatte |= {(e, r["strategia"], r["anonimi"], r["seme"]) for r in vecchio[e] if not r["errore"]}
+        lavori = [l for l in lavori if l[:4] not in fatte]
+        print(f"{len(fatte)} corse già fatte, {len(lavori)} da fare", flush=True)
+        if not lavori:
+            return
     out = {"6a": [], "6b": [], "6c": [], "passi": passi, "modello": os.environ.get("GEMINI_MODEL", "")}
     t0 = time.time()
     with multiprocessing.Pool(processi, initializer=_init, initargs=(ins, ins12, compiti, max_chiamate)) as pool:

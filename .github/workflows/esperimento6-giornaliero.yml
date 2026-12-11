@@ -1,0 +1,65 @@
+# Esperimento 6 a puntate con la quota gratuita di Gemini: ogni mattina, dopo il ripristino della quota
+# (mezzanotte del Pacifico = 8:00 UTC), riprende dalle corse mancanti finché la quota del giorno finisce.
+# I risultati si accumulano nel ramo "risultati-fase6" (cartella parti/ + riassunto6.txt).
+name: esperimento6-giornaliero
+on:
+  schedule:
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: esperimento6-giornaliero
+
+env:
+  SEMI: "30"
+  SEMI_6C: "10"
+  PASSI: "3000"
+  GEMINI_MODEL: gemini-2.5-flash
+  GEMINI_INTERVALLO: "7"
+
+jobs:
+  puntata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - name: archivio dei risultati (ramo risultati-fase6)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin risultati-fase6 >/dev/null; then
+            git fetch origin risultati-fase6
+            git worktree add archivio origin/risultati-fase6
+            git -C archivio checkout -B risultati-fase6
+          else
+            git worktree add --orphan -b risultati-fase6 archivio
+          fi
+          mkdir -p archivio/parti
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1" pytest
+      - name: corse della giornata
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          P=$(date -u +%Y%m%d_%H%M)
+          python -m esperimenti.esperimento6 $SEMI $PASSI --semi-6c $SEMI_6C --salta-da archivio/parti \
+            --parte $P --processi 2 | tee archivio/parti/registro_$P.txt
+          ls risultati/esperimento6_*.json.gz 2>/dev/null && cp risultati/esperimento6_*.json.gz archivio/parti/ || true
+      - name: unione e salvataggio nel ramo
+        if: always()
+        run: |
+          cp risultati/esperimento6_*.json.gz archivio/parti/ 2>/dev/null || true
+          mkdir -p risultati
+          if ls archivio/parti/esperimento6_*.json.gz >/dev/null 2>&1; then
+            python -m esperimenti.unisci6 archivio/parti/esperimento6_*.json.gz > archivio/riassunto6.txt
+            cp risultati/esperimento6.json.gz archivio/esperimento6.json.gz
+          fi
+          cd archivio
+          git add -A
+          git commit -m "Esperimento 6: puntata del $(date -u +%Y-%m-%d)" || exit 0
+          git push origin risultati-fase6
