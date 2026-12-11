@@ -17,6 +17,13 @@ import urllib.error
 import urllib.request
 
 
+class QuotaEsaurita(RuntimeError):
+    """La quota giornaliera del modello è finita: inutile aspettare ore, la corsa va interrotta."""
+
+
+ATTESA_MASSIMA = 900  # secondi: un'attesa più lunga chiesta dal server vuol dire quota giornaliera finita
+
+
 class Modello:
     def __init__(self):
         self.chiamate = 0
@@ -84,9 +91,12 @@ class Gemini(Modello):
             except urllib.error.HTTPError as e:
                 testo = e.read().decode(errors="replace")
                 self.errori = getattr(self, "errori", 0) + 1
-                _diario(f"Gemini {e.code} dopo {time.time() - t0:.0f} s: {' '.join(testo.split())[:300]}")
+                _diario(f"Gemini {e.code} dopo {time.time() - t0:.0f} s: {' '.join(testo.split())[:1500]}")
                 if e.code in (429, 500, 502, 503, 504) and tentativo < self.tentativi - 1:
                     m = re.search(r'"retryDelay":\s*"(\d+)', testo)
+                    ritardo = float(m.group(1)) if m else 0
+                    if e.code == 429 and ("PerDay" in testo or ritardo > ATTESA_MASSIMA):
+                        raise QuotaEsaurita(f"quota giornaliera esaurita: {' '.join(testo.split())[:500]}") from None
                     time.sleep(max(attesa, float(m.group(1)) + 1 if m else 0))
                     attesa = min(attesa * 2, 300)
                     continue

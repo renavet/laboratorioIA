@@ -31,7 +31,7 @@ from cervelli.llm import CervelloLLM
 from compiti import TIPI_COMPITO, esegui, genera_compiti
 from esplorazione import scegli_casuale
 from misura2 import TIPI, accuratezza2, insieme_di_test2, tipo
-from modelli_linguistici import crea
+from modelli_linguistici import QuotaEsaurita, crea
 from pianifica import CuriositaPianificata
 
 PARAM2 = {"max_chiavi": 2, "max_porte": 2}
@@ -95,7 +95,10 @@ def corsa(esperimento, strategia, anonimi, seme, passi, n_6c):
                 porte_con_chiave_viste += 1
             c.update([Transizione(s, a, dopo)])
             s = dopo
-    except RuntimeError as e:  # il modello non risponde più (per esempio quota esaurita)
+    except QuotaEsaurita as e:  # la corsa non vale: si butta e si ferma tutto
+        c.chiudi()
+        return {"quota": str(e)[:300], "esperimento": esperimento}, []
+    except RuntimeError as e:  # il modello non risponde più
         errore = str(e)[:500]
     r = {"esperimento": esperimento, "strategia": strategia, "anonimi": anonimi, "seme": seme,
          "controlli": controlli, "passi_100": primo_100, "primo_tipo": primo_tipo, "prima_vista": prima_vista,
@@ -153,6 +156,10 @@ def main():
     t0 = time.time()
     with multiprocessing.Pool(processi, initializer=_init, initargs=(ins, ins12, compiti, max_chiamate)) as pool:
         for k, (r, righe) in enumerate(pool.imap_unordered(_esegui, lavori, chunksize=1)):
+            if "quota" in r:
+                print(f"QUOTA GIORNALIERA ESAURITA dopo {k} corse: mi fermo e salvo quelle finite. {r['quota']}", flush=True)
+                pool.terminate()
+                break
             out[r["esperimento"]].append(r)
             out["6c"].extend(righe)
             print(f"[{k + 1}/{len(lavori)} corse, {(time.time() - t0) / 60:.1f} min] {r['esperimento']} "

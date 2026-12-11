@@ -1,4 +1,4 @@
-"""Test 45-53 della Fase 6: il cervello che fa scrivere le regole a un modello linguistico.
+"""Test 45-54 della Fase 6: il cervello che fa scrivere le regole a un modello linguistico.
 Nessun modello vero: si usa modelli_linguistici.Finto con risposte preparate."""
 import random
 
@@ -191,3 +191,27 @@ def test_53_programmi_uguali_non_esauriscono_le_chiamate():
     assert len(c.programmi) == 1
     assert m.chiamate <= 4
     c.chiudi()
+
+
+def test_54_quota_giornaliera_interrompe_subito(monkeypatch):
+    """Un 429 con quota giornaliera non fa aspettare ore: solleva QuotaEsaurita."""
+    import io
+    import urllib.error
+
+    import modelli_linguistici as ml
+    corpo = ('{"error": {"code": 429, "message": "Quota exceeded for metric: '
+             'generate_content_free_tier_requests, limit: 250", "details": [{"violations": [{"quotaId": '
+             '"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}, {"retryDelay": "30000s"}]}}')
+
+    def finto_urlopen(req, timeout=None):
+        raise urllib.error.HTTPError(req.full_url, 429, "quota", {}, io.BytesIO(corpo.encode()))
+
+    monkeypatch.setattr(ml.urllib.request, "urlopen", finto_urlopen)
+    monkeypatch.setattr(ml.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError(f"attesa di {s} s")))
+    g = ml.Gemini(modello="x", chiave="k", intervallo=0)
+    try:
+        g.chiedi([("utente", "ciao")])
+    except ml.QuotaEsaurita:
+        pass
+    else:
+        raise AssertionError("doveva sollevare QuotaEsaurita")
