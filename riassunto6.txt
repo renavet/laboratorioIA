@@ -1,50 +1,50 @@
 
 Modello: gemini-2.5-flash; passi 3000
-  6a casuale (15 semi; 0 con errori):
-      passi al 100%: 879±390 (med 990) [1 mai]
-      accuratezza a   100 passi: 0.844±0.055 (med 0.900)
-      accuratezza a   300 passi: 0.913±0.038 (med 0.900)
-      accuratezza a  1000 passi: 0.947±0.026 (med 0.900)
-      accuratezza a  3000 passi: 0.993±0.013 (med 1.000)
-      accuratezza finale 0.993±0.013 (med 1.000); 12x12 0.993±0.013 (med 1.000)
-      chiamate al modello: 11±2 (med 11); token medi 45605; stesure scartate 34/162 (21%); minuti per corsa 1.4
+  6a casuale (22 semi; 0 con errori):
+      passi al 100%: 910±358 (med 960) [1 mai]
+      accuratezza a   100 passi: 0.837±0.046 (med 0.900)
+      accuratezza a   300 passi: 0.914±0.035 (med 0.900)
+      accuratezza a  1000 passi: 0.950±0.021 (med 0.950)
+      accuratezza a  3000 passi: 0.995±0.009 (med 1.000)
+      accuratezza finale 0.995±0.009 (med 1.000); 12x12 0.995±0.009 (med 1.000)
+      chiamate al modello: 11±2 (med 11); token medi 47412; stesure scartate 56/246 (23%); minuti per corsa 1.4
       porte con chiave viste prima di impararle: 1±0 (med 1) [1 mai]
-      movimento            100% a: 37±5 (med 30)
+      movimento            100% a: 38±5 (med 35)
       muri                 100% a: 0±0 (med 0)
-      blocchi              100% a: 48±17 (med 40)
-      chiavi               100% a: 105±46 (med 60)
+      blocchi              100% a: 47±12 (med 40)
+      chiavi               100% a: 116±42 (med 65)
       porte senza chiave   100% a: 0±0 (med 0)
-      porte con chiave     100% a: 872±393 (med 990) [1 mai]
-  6a pianificata (14 semi; 0 con errori):
-      passi al 100%: 329±196 (med 125)
-      accuratezza a   100 passi: 0.893±0.060 (med 0.900)
-      accuratezza a   300 passi: 0.957±0.027 (med 1.000)
-      accuratezza a  1000 passi: 1.000±0.000 (med 1.000)
+      porte con chiave     100% a: 906±360 (med 960) [1 mai]
+  6a pianificata (20 semi; 0 con errori):
+      passi al 100%: 406±184 (med 270)
+      accuratezza a   100 passi: 0.845±0.056 (med 0.900)
+      accuratezza a   300 passi: 0.930±0.040 (med 0.950)
+      accuratezza a  1000 passi: 0.995±0.010 (med 1.000)
       accuratezza a  3000 passi: 1.000±0.000 (med 1.000)
       accuratezza finale 1.000±0.000 (med 1.000); 12x12 1.000±0.000 (med 1.000)
-      chiamate al modello: 9±1 (med 9); token medi 38641; stesure scartate 27/132 (20%); minuti per corsa 11.4
+      chiamate al modello: 10±1 (med 10); token medi 42639; stesure scartate 43/205 (21%); minuti per corsa 10.7
       porte con chiave viste prima di impararle: 1±0 (med 1)
-      movimento            100% a: 39±6 (med 35)
+      movimento            100% a: 40±6 (med 35)
       muri                 100% a: 0±0 (med 0)
-      blocchi              100% a: 39±6 (med 35)
-      chiavi               100% a: 62±28 (med 40)
+      blocchi              100% a: 40±6 (med 35)
+      chiavi               100% a: 106±45 (med 50)
       porte senza chiave   100% a: 0±0 (med 0)
-      porte con chiave     100% a: 329±196 (med 125)
-  6b casuale anonimi (14 semi; 0 con errori):
-      passi al 100%: 1211±464 (med 1060) [3 mai]
-      accuratezza a   100 passi: 0.757±0.060 (med 0.736)
-      accuratezza a   300 passi: 0.819±0.063 (med 0.850)
-      accuratezza a  1000 passi: 0.869±0.071 (med 0.900)
-      accuratezza a  3000 passi: 0.910±0.101 (med 1.000)
-      accuratezza finale 0.910±0.101 (med 1.000); 12x12 0.910±0.101 (med 1.000)
-      chiamate al modello: 42±8 (med 48); token medi 247419; stesure scartate 164/592 (28%); minuti per corsa 6.7
-      porte con chiave viste prima di impararle: 1±0 (med 1) [3 mai]
-      movimento            100% a: 39±6 (med 40)
+      porte con chiave     100% a: 406±184 (med 270)
+  6b casuale anonimi (21 semi; 0 con errori):
+      passi al 100%: 1139±400 (med 1050) [6 mai]
+      accuratezza a   100 passi: 0.725±0.059 (med 0.700)
+      accuratezza a   300 passi: 0.799±0.068 (med 0.900)
+      accuratezza a  1000 passi: 0.847±0.074 (med 0.900)
+      accuratezza a  3000 passi: 0.884±0.091 (med 1.000)
+      accuratezza finale 0.884±0.091 (med 1.000); 12x12 0.884±0.091 (med 1.000)
+      chiamate al modello: 43±7 (med 48); token medi 249787; stesure scartate 248/898 (28%); minuti per corsa 6.6
+      porte con chiave viste prima di impararle: 1±0 (med 1) [5 mai]
+      movimento            100% a: 40±5 (med 40) [1 mai]
       muri                 100% a: 0±0 (med 0)
-      blocchi              100% a: 79±23 (med 70)
-      chiavi               100% a: 395±339 (med 120) [1 mai]
+      blocchi              100% a: 71±18 (med 60) [2 mai]
+      chiavi               100% a: 363±252 (med 120) [3 mai]
       porte senza chiave   100% a: 0±0 (med 0)
-      porte con chiave     100% a: 1173±487 (med 1060) [3 mai]
+      porte con chiave     100% a: 921±394 (med 990) [5 mai]
 
 6c — programmi congelati, 10 semi: successi
   budget 100 (accuratezza media 0.806):
