@@ -1,0 +1,87 @@
+21 corse già fatte, 69 da fare
+[1/69 corse, 11.3 min] 6a pianificata seme 7: 100% a 990, acc 1.000, chiamate 10
+[2/69 corse, 13.5 min] 6a casuale seme 7: 100% a 1070, acc 1.000, chiamate 6
+[3/69 corse, 17.4 min] 6b casuale anonimi seme 7: 100% a 1070, acc 1.000, chiamate 52
+[4/69 corse, 27.0 min] 6a casuale seme 8: 100% a 170, acc 1.000, chiamate 7
+[5/69 corse, 29.4 min] 6b casuale anonimi seme 8: 100% a 2280, acc 1.000, chiamate 21
+[6/69 corse, 31.8 min] 6a pianificata seme 8: 100% a 70, acc 1.000, chiamate 9
+[7/69 corse, 34.2 min] 6a casuale seme 9: 100% a 160, acc 1.000, chiamate 12
+[8/69 corse, 45.0 min] 6a pianificata seme 9: 100% a 930, acc 1.000, chiamate 7
+[9/69 corse, 45.9 min] 6b casuale anonimi seme 9: 100% a 170, acc 0.460, chiamate 60
+[10/69 corse, 46.0 min] 6a casuale seme 10: 100% a 1040, acc 1.000, chiamate 9
+[11/69 corse, 52.3 min] 6b casuale anonimi seme 10: 100% a None, acc 0.923, chiamate 54
+[12/69 corse, 54.1 min] 6a casuale seme 11: 100% a 250, acc 1.000, chiamate 16
+[13/69 corse, 55.2 min] 6a pianificata seme 10: 100% a 40, acc 1.000, chiamate 6
+[14/69 corse, 60.8 min] 6b casuale anonimi seme 11: 100% a 670, acc 1.000, chiamate 48
+[15/69 corse, 62.7 min] 6a casuale seme 12: 100% a 1020, acc 1.000, chiamate 17
+[16/69 corse, 64.8 min] 6a pianificata seme 11: 100% a 60, acc 1.000, chiamate 13
+[17/69 corse, 70.5 min] 6b casuale anonimi seme 12: 100% a 1020, acc 1.000, chiamate 49
+[18/69 corse, 70.8 min] 6a casuale seme 13: 100% a 50, acc 1.000, chiamate 3
+[19/69 corse, 71.5 min] 6a pianificata seme 12: 100% a 40, acc 1.000, chiamate 5
+[20/69 corse, 74.4 min] 6b casuale anonimi seme 13: 100% a 1220, acc 1.000, chiamate 26
+[21/69 corse, 75.6 min] 6a casuale seme 14: 100% a 440, acc 1.000, chiamate 10
+[22/69 corse, 84.7 min] 6a pianificata seme 13: 100% a 110, acc 1.000, chiamate 11
+QUOTA GIORNALIERA ESAURITA dopo 22 corse: mi fermo e salvo quelle finite. quota giornaliera esaurita: { "error": { "code": 429, "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit.
+
+Modello: gemini-2.5-flash; passi 3000
+  6a casuale (8 semi; 0 con errori):
+      passi al 100%: 525±307 (med 345)
+      accuratezza a   100 passi: 0.895±0.061 (med 0.900)
+      accuratezza a   300 passi: 0.950±0.037 (med 0.950)
+      accuratezza a  1000 passi: 0.963±0.036 (med 1.000)
+      accuratezza a  3000 passi: 1.000±0.000 (med 1.000)
+      accuratezza finale 1.000±0.000 (med 1.000); 12x12 1.000±0.000 (med 1.000)
+      chiamate al modello: 10±3 (med 10); token medi 41866; stesure scartate 16/80 (20%); minuti per corsa 1.1
+      porte con chiave viste prima di impararle: 1±0 (med 1)
+      movimento            100% a: 38±9 (med 35)
+      muri                 100% a: 0±0 (med 0)
+      blocchi              100% a: 58±30 (med 50)
+      chiavi               100% a: 68±33 (med 55)
+      porte senza chiave   100% a: 0±0 (med 0)
+      porte con chiave     100% a: 514±315 (med 345)
+  6a pianificata (7 semi; 0 con errori):
+      passi al 100%: 320±325 (med 70)
+      accuratezza a   100 passi: 0.900±0.105 (med 1.000)
+      accuratezza a   300 passi: 0.971±0.036 (med 1.000)
+      accuratezza a  1000 passi: 1.000±0.000 (med 1.000)
+      accuratezza a  3000 passi: 1.000±0.000 (med 1.000)
+      accuratezza finale 1.000±0.000 (med 1.000); 12x12 1.000±0.000 (med 1.000)
+      chiamate al modello: 9±2 (med 9); token medi 34936; stesure scartate 9/61 (15%); minuti per corsa 11.7
+      porte con chiave viste prima di impararle: 1±0 (med 1)
+      movimento            100% a: 43±9 (med 40)
+      muri                 100% a: 0±0 (med 0)
+      blocchi              100% a: 43±9 (med 40)
+      chiavi               100% a: 80±50 (med 60)
+      porte senza chiave   100% a: 0±0 (med 0)
+      porte con chiave     100% a: 320±325 (med 70)
+  6b casuale anonimi (7 semi; 0 con errori):
+      passi al 100%: 1072±561 (med 1045) [1 mai]
+      accuratezza a   100 passi: 0.756±0.101 (med 0.783)
+      accuratezza a   300 passi: 0.794±0.115 (med 0.800)
+      accuratezza a  1000 passi: 0.823±0.129 (med 0.900)
+      accuratezza a  3000 passi: 0.912±0.149 (med 1.000)
+      accuratezza finale 0.912±0.149 (med 1.000); 12x12 0.912±0.149 (med 1.000)
+      chiamate al modello: 44±11 (med 49); token medi 260120; stesure scartate 86/310 (28%); minuti per corsa 5.8
+      porte con chiave viste prima di impararle: 1±0 (med 1) [1 mai]
+      movimento            100% a: 39±10 (med 40)
+      muri                 100% a: 0±0 (med 0)
+      blocchi              100% a: 104±33 (med 110)
+      chiavi               100% a: 529±609 (med 110)
+      porte senza chiave   100% a: 0±0 (med 0)
+      porte con chiave     100% a: 1002±614 (med 1045) [1 mai]
+
+6c — programmi congelati, 3 semi: successi
+  budget 100 (accuratezza media 0.853):
+      ripianifica  strada libera successi 100.0%  impossibile   0.0%
+      ripianifica  spinta        successi  80.0%  impossibile  20.0%
+      ripianifica  porta         successi  46.7%  impossibile  73.3%
+      ottimista    strada libera successi 100.0%  impossibile   0.0%
+      ottimista    spinta        successi  80.0%  impossibile  20.0%
+      ottimista    porta         successi  90.0%  impossibile  10.0%
+  budget 400 (accuratezza media 0.967):
+      ripianifica  strada libera successi 100.0%  impossibile   0.0%
+      ripianifica  spinta        successi 100.0%  impossibile   0.0%
+      ripianifica  porta         successi  70.0%  impossibile  30.0%
+      ottimista    strada libera successi 100.0%  impossibile   0.0%
+      ottimista    spinta        successi 100.0%  impossibile   0.0%
+      ottimista    porta         successi 100.0%  impossibile   0.0%
