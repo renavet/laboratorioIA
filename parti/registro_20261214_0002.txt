@@ -1,0 +1,4 @@
+63 corse già fatte, 27 da fare
+QUOTA GIORNALIERA ESAURITA dopo 0 corse: mi fermo e salvo quelle finite. quota giornaliera esaurita: { "error": { "code": 429, "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit.
+
+Modello: gemini-2.5-flash; passi 3000
