@@ -9,21 +9,24 @@ situazioni). L'idoneità è la media di tutte queste accuratezze: l'area sotto l
 from __future__ import annotations
 
 import random
+from itertools import combinations
 
 import numpy as np
 from sklearn.tree import DecisionTreeClassifier
 
-from primitive8 import N_PRIMITIVE, colonne, insieme_di_test, registra
+from primitive8 import N_PRIMITIVE, N_PRIMITIVE_8E, colonne, insieme_di_test, registra
 
 PASSI, OGNI = 3000, 200
 
 
 class Valutatore:
-    def __init__(self, mondi, semi, passi: int = PASSI, ogni: int = OGNI, seme_test: int = 0):
+    def __init__(self, mondi, semi, passi: int = PASSI, ogni: int = OGNI, seme_test: int = 0,
+                 colori: bool = False):
         self.mondi, self.semi = tuple(mondi), tuple(semi)
         self.punti = list(range(ogni, passi + 1, ogni))
-        self.dati = {(m, s): registra(m, s, passi) for m in self.mondi for s in self.semi}
-        self.test = {m: insieme_di_test(m, seme_test) for m in self.mondi}
+        self.n_primitive = N_PRIMITIVE_8E if colori else N_PRIMITIVE
+        self.dati = {(m, s): registra(m, s, passi, colori) for m in self.mondi for s in self.semi}
+        self.test = {m: insieme_di_test(m, seme_test, colori=colori) for m in self.mondi}
         self.memo: dict[frozenset, float] = {}
 
     def curva(self, insieme, mondo, seme) -> list[float]:
@@ -63,6 +66,7 @@ class Contatore:
         self.visti: dict[frozenset, float] = {}
         self.storia: list[float] = []  # migliore idoneità dopo ogni valutazione nuova
         self.migliore = (None, -1.0)
+        self.miglioramenti: list[tuple[int, list[int], float]] = []  # (valutazioni, insieme, idoneità)
 
     def __call__(self, insieme) -> float:
         insieme = frozenset(insieme)
@@ -71,29 +75,37 @@ class Contatore:
             self.visti[insieme] = f
             if f > self.migliore[1]:
                 self.migliore = (insieme, f)
+                self.miglioramenti.append((len(self.visti), sorted(insieme), f))
             self.storia.append(self.migliore[1])
         return self.visti[insieme]
 
 
 # ------------------------------------------------------------------ evoluzione
-def _casuale(rng, minimo=2, massimo=6):
-    return frozenset(rng.sample(range(N_PRIMITIVE), rng.randint(minimo, massimo)))
+def _menu(valuta) -> int:
+    """Quante primitive ha il menu del valutatore (31, o 61 con i colori della 8e)."""
+    return getattr(valuta, "n_primitive", N_PRIMITIVE)
+
+
+def _casuale(rng, minimo=2, massimo=6, n=N_PRIMITIVE):
+    return frozenset(rng.sample(range(n), rng.randint(minimo, massimo)))
 
 
 def _vicine(p):
     """Caselle confinanti con la casella p (per la mutazione "sposta")."""
     from primitive8 import CASELLE
-    if p >= len(CASELLE):
+    from primitive8 import CASELLE_COLORE
+    if len(CASELLE) <= p < N_PRIMITIVE:
         return []
-    a, l = CASELLE[p]
-    return [CASELLE.index((a + da, l + dl)) for da, dl in ((1, 0), (-1, 0), (0, 1), (0, -1))
-            if (a + da, l + dl) in CASELLE]
+    griglia, base = (CASELLE, 0) if p < N_PRIMITIVE else (CASELLE_COLORE, N_PRIMITIVE)
+    a, l = griglia[p - base]
+    return [base + griglia.index((a + da, l + dl)) for da, dl in ((1, 0), (-1, 0), (0, 1), (0, -1))
+            if (a + da, l + dl) in griglia]
 
 
-def muta(insieme, rng):
+def muta(insieme, rng, n=N_PRIMITIVE):
     s = set(insieme)
     mossa = rng.choice(("aggiungi", "togli", "sposta"))
-    fuori = [p for p in range(N_PRIMITIVE) if p not in s]
+    fuori = [p for p in range(n) if p not in s]
     if mossa == "aggiungi" or not s:
         s.add(rng.choice(fuori))
     elif mossa == "togli":
@@ -135,8 +147,9 @@ def evolvi(valuta, seme, con_specie=True, popolazione=24, generazioni=40, elite=
            p_incrocio=0.5, iniziale=None):
     """Restituisce il Contatore (storia e migliore). `iniziale`: popolazione di partenza facoltativa."""
     rng = random.Random(seme)
+    n = _menu(valuta)
     conta = Contatore(valuta)
-    pop = list(iniziale) if iniziale else [_casuale(rng) for _ in range(popolazione)]
+    pop = list(iniziale) if iniziale else [_casuale(rng, n=n) for _ in range(popolazione)]
     numero_specie = []
     for _ in range(generazioni):
         grezze = [conta(i) for i in pop]
@@ -153,7 +166,7 @@ def evolvi(valuta, seme, con_specie=True, popolazione=24, generazioni=40, elite=
             def scegli():
                 return pop[max(rng.sample(range(len(pop)), torneo), key=lambda i: adattate[i])]
             figlio = incrocia(scegli(), scegli(), rng) if rng.random() < p_incrocio else scegli()
-            figlio = muta(figlio, rng)
+            figlio = muta(figlio, rng, n)
             nuova.append(figlio)
         pop = nuova
     for i in pop:
@@ -164,10 +177,9 @@ def evolvi(valuta, seme, con_specie=True, popolazione=24, generazioni=40, elite=
 
 def esaustiva(valuta, massimo=3):
     """Tutti gli insiemi con al più `massimo` primitive (verità di riferimento)."""
-    from itertools import combinations
     conta = Contatore(valuta)
     for k in range(massimo + 1):
-        for c in combinations(range(N_PRIMITIVE), k):
+        for c in combinations(range(_menu(valuta)), k):
             conta(frozenset(c))
     return conta
 
@@ -178,20 +190,28 @@ def ricerca_casuale(valuta, seme, valutazioni=960):
     tentativi = 0
     while len(conta.visti) < valutazioni and tentativi < 50 * valutazioni:
         tentativi += 1
-        conta(_casuale(rng, 1, 10))
+        conta(_casuale(rng, 1, 10, _menu(valuta)))
     return conta
 
 
-def aggiunta_golosa(valuta, soglia=0.001):
+def aggiunta_golosa(valuta, soglia=0.001, coppie=False, giri_coppie=2):
+    """Aggiunge ogni volta la primitiva che migliora di più. Con coppie=True, quando nessuna primitiva da sola
+    migliora, prova tutte le coppie di primitive (il riferimento "che sa" della 8e) e, se una migliora,
+    la aggiunge e riprende; al più `giri_coppie` giri sulle coppie (ognuno costa ~1500 valutazioni)."""
+    n = _menu(valuta)
     conta = Contatore(valuta)
     attuale, f = frozenset(), conta(frozenset())
     while True:
-        prove = [(conta(attuale | {p}), p) for p in range(N_PRIMITIVE) if p not in attuale]
+        prove = [(conta(attuale | {p}), (p,)) for p in range(n) if p not in attuale]
         if not prove:
             break
-        g, p = max(prove)
+        g, ps = max(prove)
+        if g <= f + soglia and coppie and giri_coppie > 0:
+            giri_coppie -= 1
+            fuori = [p for p in range(n) if p not in attuale]
+            g, ps = max((conta(attuale | set(c)), c) for c in combinations(fuori, 2))
         if g <= f + soglia:
             break
-        attuale, f = attuale | {p}, g
+        attuale, f = attuale | set(ps), g
     conta.scelto = attuale
     return conta

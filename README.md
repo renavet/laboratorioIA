@@ -19,3 +19,4 @@ Esperimento 7 (Fase 7, TV rumorosa: `mondo.step7`, `cervelli/simbolico7.py`, `cu
 
 Esperimento 8 (Fase 8, evoluzione delle primitive: `mondi8.py`, `primitive8.py`, `evoluzione8.py`): Actions ->
 esperimento8 -> Run workflow (una replica per macchina); risultati nell'artefatto `esperimento8-completo`.
+Esperimento 8e (pavimento colorato, regole che dipendono da due o tre colori insieme): Actions -> esperimento8e.

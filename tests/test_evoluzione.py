@@ -93,3 +93,55 @@ def test_70_esaustiva_conta_tutti_gli_insiemi():
     conta = Contatore(_finta)
     conta({1}), conta({1}), conta({2})
     assert len(conta.storia) == 2
+
+
+# ------------------------------------------------------------------ 8e: pavimento colorato
+from mondi8 import passa_ponte  # noqa: E402
+from primitive8 import COPPIA_PONTE, N_PRIMITIVE_8E, TERNA_PONTE, P, pavimento_casuale  # noqa: E402
+
+
+def test_71_ponte_dipende_dalla_coppia_di_colori():
+    s = da_testo("#####\n#...#\n#.A.#\n#...#\n#####")
+    x, y = s.agente
+    for sx_, dx_, ag, atteso2, atteso3 in ((0, 0, 0, False, False), (1, 0, 0, True, True),
+                                          (0, 1, 1, True, False), (1, 1, 1, False, True)):
+        pav = {(x, y - 1): sx_, (x, y + 1): dx_, (x, y): ag}   # muovendo a destra: sinistra è su
+        assert passa_ponte(pav, s, "destra", tre=False) == atteso2
+        assert passa_ponte(pav, s, "destra", tre=True) == atteso3
+        dopo, _ = step8(s, "destra", "ponte", pav)
+        assert (dopo.agente != s.agente) == atteso2
+    assert step8(s, "destra", "base", {})[0].agente != s.agente   # nei mondi della 8a i colori non contano
+
+
+def test_72_primitive_colore_e_registrazione():
+    assert N_PRIMITIVE_8E == 61 and nome(P["colore 1 a sinistra"]) == "colore 1 a sinistra"
+    assert len(COPPIA_PONTE) == 2 and len(TERNA_PONTE) == 3 and nome(max(TERNA_PONTE)) == "colore dell'agente"
+    x8, y8 = registra("base", 3, 300)
+    xe, ye = registra("base", 3, 300, colori=True)
+    assert (x8 == xe[:, :x8.shape[1]]).all() and (y8 == ye).all()     # stessi livelli e mosse
+    assert xe.shape[1] == x8.shape[1] + 30
+    assert colonne({P["colore dell'agente"]}) == [x8.shape[1] + 29]
+    s = genera_livello(random.Random(1), max_chiavi=2, max_porte=2)
+    pav = pavimento_casuale(random.Random(2), s)
+    assert len(grezze(s, "su", pav)) == 61 and len(grezze(s, "su")) == 31
+
+
+def _finta_coppia(insieme):
+    """Parità: la coppia {40, 41} vale solo intera."""
+    return 1.0 + 3.0 * ({40, 41} <= insieme) - 0.01 * len(insieme)
+
+
+class _Menu61:
+    n_primitive = 61
+
+    def __call__(self, insieme):
+        return _finta_coppia(frozenset(insieme))
+
+
+def test_73_golosa_a_coppie_trova_la_parita():
+    v = _Menu61()
+    assert not {40, 41} <= aggiunta_golosa(v).scelto
+    assert aggiunta_golosa(v, coppie=True).scelto == {40, 41}
+    c = evolvi(v, 0, popolazione=8, generazioni=3)
+    assert all(p < 61 for s in c.visti for p in s) and any(p >= 31 for s in c.visti for p in s)
+    assert [m[0] for m in c.miglioramenti] == sorted(m[0] for m in c.miglioramenti)

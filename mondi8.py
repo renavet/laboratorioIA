@@ -18,16 +18,36 @@ ALLENAMENTO = MONDI[:4]
 PROVA = MONDI[4:]
 _REGOLE = {"base": set(), "ghiaccio": {"ghiaccio"}, "treno": {"treno"}, "calamita": {"calamita"},
            "chiave pesante": {"chiave pesante"}, "treno e calamita": {"treno", "calamita"},
-           "porte verticali": {"porte verticali"}}
+           "porte verticali": {"porte verticali"}, "ponte": {"ponte"}, "ponte a tre": {"ponte a tre"}}
+# 8e: mondi con il pavimento colorato (le regole dipendono da due o tre colori insieme)
+MONDI_8E = ("ponte", "ponte a tre")
 
 
-def step8(stato: Stato, azione: str, mondo: str) -> tuple[Stato, str]:
+def colore(pavimento, pos) -> int:
+    """Colore del pavimento (0 chiaro, 1 scuro); fuori dalla griglia o senza pavimento: 0."""
+    return pavimento.get(pos, 0) if pavimento else 0
+
+
+def passa_ponte(pavimento, stato: Stato, azione: str, tre: bool) -> bool:
+    """Ponte: si passa se tra le caselle ai lati dell'agente (e, a tre, quella dell'agente) le scure sono dispari."""
+    dx, dy = DIREZIONI[azione]
+    x, y = stato.agente
+    scure = colore(pavimento, (x + dy, y - dx)) + colore(pavimento, (x - dy, y + dx))
+    if tre:
+        scure += colore(pavimento, (x, y))
+    return scure % 2 == 1
+
+
+def step8(stato: Stato, azione: str, mondo: str, pavimento=None) -> tuple[Stato, str]:
     regole = _REGOLE[mondo]
     dx, dy = DIREZIONI[azione]
     x, y = stato.agente
     p1, p2, p3 = (x + dx, y + dy), (x + 2 * dx, y + 2 * dy), (x + 3 * dx, y + 3 * dy)
     c1, c2 = cella(stato, p1), cella(stato, p2)
     nulla = (stato, esito(Transizione(stato, azione, stato)))
+    if c1 == VUOTO and regole & {"ponte", "ponte a tre"} and \
+            not passa_ponte(pavimento, stato, azione, "ponte a tre" in regole):
+        return nulla
     if c1 == BLOCCO:
         if "chiave pesante" in regole and stato.tasca > 0:
             return nulla
