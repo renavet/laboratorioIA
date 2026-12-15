@@ -1,0 +1,70 @@
+# Esperimento 8 (evoluzione delle primitive): una replica per macchina. Si lancia a mano da "Actions" -> "Run workflow".
+name: esperimento8
+on:
+  workflow_dispatch:
+    inputs:
+      repliche:
+        description: "repliche (una per macchina)"
+        default: "20"
+      esaustive:
+        description: "repliche con la ricerca esaustiva fino a 3 primitive"
+        default: "5"
+      generazioni:
+        description: "generazioni dell'evoluzione"
+        default: "40"
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - id: p
+        run: python3 -c "import json;print('parti='+json.dumps(list(range(int('${{ inputs.repliche }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJson(needs.piano.outputs.parti) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1"
+      - name: corse
+        env:
+          OMP_NUM_THREADS: "1"
+        run: |
+          nproc
+          python -m esperimenti.esperimento8 1 --da ${{ matrix.parte }} --esaustive ${{ inputs.esaustive }} --generazioni ${{ inputs.generazioni }} --parte p${{ matrix.parte }} | tee risultati_p${{ matrix.parte }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ matrix.parte }}
+          path: risultati/esperimento8_p*.json.gz
+
+  unisci:
+    needs: corse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "numpy==1.26.4" "scikit-learn==1.7.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m esperimenti.unisci8 parti/*.json.gz | tee risultati/riassunto8.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento8-completo
+          path: |
+            risultati/esperimento8.json.gz
+            risultati/riassunto8.txt

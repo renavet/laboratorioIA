@@ -16,3 +16,6 @@ con limiti di tempo e memoria (`recinto.py`).
 
 Esperimento 7 (Fase 7, TV rumorosa: `mondo.step7`, `cervelli/simbolico7.py`, `curiosita7.py`): Actions -> esperimento7
 -> Run workflow; risultati nell'artefatto `esperimento7-completo`.
+
+Esperimento 8 (Fase 8, evoluzione delle primitive: `mondi8.py`, `primitive8.py`, `evoluzione8.py`): Actions ->
+esperimento8 -> Run workflow (una replica per macchina); risultati nell'artefatto `esperimento8-completo`.
