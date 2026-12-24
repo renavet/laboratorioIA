@@ -305,3 +305,39 @@ def test_89_traguardi_associa_esito_e_ignora_morte():
     t2 = t1.copy(); t2[15] = True
     ag.dopo(Passo(sit("erba"), A["piazza pietra"], ("muore",), True, t2))
     assert len(ag.premi) == 1 and ag.fatti is None  # la morte non si associa; episodio nuovo
+
+
+# --- 9e: l'LLM scrive le regole ---
+
+def test_90_nomi_anonimi_vanno_e_tornano():
+    from fase9.llm9 import Nomi
+    for anonimi in (False, True):
+        n = Nomi(anonimi, seme=3)
+        e = ("bersaglio -> tavolo", "legno -2")
+        mostrato = n.esito_mostrato(e)
+        assert n.esito_vero(mostrato) == tuple(sorted(e))
+        assert n.esito_vero(["si sposta", n.eventi["beve"]]) == ("beve", "si sposta")
+        assert n.esito_vero(["bersaglio -> qualcosa che non esiste"]) is None
+        caso = n.caso(sit("albero", tavolo=1, legno=2), A["fai"])
+        assert (caso[0] == "fai") != anonimi and ("albero" in caso[1]) != anonimi
+    assert "tavolo" not in Nomi(True, 3).esito_mostrato(("bersaglio -> tavolo",))[0]
+
+
+def test_91_llm_tiene_il_programma_che_spiega_i_dati():
+    from fase9.llm9 import CervelloLLM9
+    from modelli_linguistici import Finto
+    codice = '''```python
+def esito(azione, davanti, inventario, tavolo_vicino, fornace_vicina, dorme):
+    if azione == "crea piccone di legno" and tavolo_vicino and inventario.get("legno", 0) >= 1:
+        return ["legno -1", "piccone di legno +1"]
+    return []
+```'''
+    m = Finto(["niente codice", codice])
+    c = CervelloLLM9(0, m)
+    c.update([(sit(tavolo=1, legno=1), A["crea piccone di legno"], ("legno -1", "piccone di legno +1")),
+              (sit(legno=1), A["crea piccone di legno"], ()), (sit(), A["fermo"], ())])
+    assert c.controlla().startswith("nuovo programma (0 errori")
+    assert m.chiamate == 2  # la prima risposta senza codice viene corretta
+    assert c.controlla() == "tenuto" and m.chiamate == 2
+    assert c.predict(sit(tavolo=1, legno=3), A["crea piccone di legno"]) == ("legno -1", "piccone di legno +1")
+    c.chiudi()

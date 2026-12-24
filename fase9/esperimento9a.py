@@ -52,14 +52,14 @@ def _per_azione(coppie):
     return d
 
 
-def misura(cs, ca, det_az, cas, vissuto_az, tot_vissuto):
+def misura_cervelli(prevedi: dict, det_az, vissuto_az, tot_vissuto) -> dict:
+    """Le misure della 9a per ogni cervello; prevedi = {nome: funzione (situazioni, azione) -> esiti}."""
     out = {}
-    for nome, prevedi in (("simbolico", lambda sits, a: [cs.predict(s, a) for s in sits]),
-                          ("albero", ca.prevedi_molti)):
+    for nome, f in prevedi.items():
         ok_g, n_g = Counter(), Counter()
         ok_ev = n_ev = 0
         for a, L in det_az.items():
-            pre = prevedi([s for s, _ in L], a)
+            pre = f([s for s, _ in L], a)
             for p, (_, e) in zip(pre, L):
                 ok_g[GRUPPO[a]] += p == e
                 n_g[GRUPPO[a]] += 1
@@ -68,7 +68,7 @@ def misura(cs, ca, det_az, cas, vissuto_az, tot_vissuto):
                     n_ev += 1
         ok_v = ok_vev = n_vev = 0
         for a, L in vissuto_az.items():
-            pre = prevedi([s for s, _ in L], a)
+            pre = f([s for s, _ in L], a)
             for p, (_, c) in zip(pre, L):
                 ok_v += c[p]
                 n_vev += sum(n for e, n in c.items() if e)
@@ -78,6 +78,12 @@ def misura(cs, ca, det_az, cas, vissuto_az, tot_vissuto):
                      "gruppi": {g: ok_g[g] / n_g[g] for g in n_g},
                      "vissuto": ok_v / tot_vissuto,
                      "vissuto eventi": ok_vev / n_vev}
+    return out
+
+
+def misura(cs, ca, det_az, cas, vissuto_az, tot_vissuto):
+    out = misura_cervelli({"simbolico": lambda sits, a: [cs.predict(s, a) for s in sits],
+                           "albero": ca.prevedi_molti}, det_az, vissuto_az, tot_vissuto)
     out["simbolico"]["casuali riconosciuti"] = sum(cs.casuale(s, a) for s, a in cas) / len(cas) if cas else None
     return out
 

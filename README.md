@@ -31,3 +31,6 @@ Esperimento 9c (la macchina sceglie cosa guardare: `fase9/primitive9.py` con 125
 evoluzione senza specie sui dati dell'agente a catene): Actions -> esperimento9c; artefatto `esperimento9c-completo`.
 Esperimento 9d (usare il modello per i traguardi: `agenti9.AgenteTraguardi`): Actions -> esperimento9d;
 artefatto `esperimento9d-completo` (si unisce con `fase9.unisci9b`).
+Esperimento 9e (l'LLM scrive le regole come codice, nomi veri e anonimi: `fase9/llm9.py`): workflow giornaliero
+esperimento9e a puntate con le quote gratuite (segreti GEMINI_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY); semi nel ramo
+`risultati-fase9e`.

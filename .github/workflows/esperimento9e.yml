@@ -1,0 +1,91 @@
+# Esperimento 9e a puntate (Craftax, l'LLM scrive le regole) con le quote gratuite: ogni mattina, dopo il
+# ripristino della quota di Gemini (8:00 UTC), riprende dai semi mancanti finché la quota del giorno finisce.
+# I semi si accumulano nel ramo "risultati-fase9e" (cartella parti/ + riassunto9e.txt). Il modello si sceglie
+# a mano da "Run workflow" (gemini, groq, mistral); la corsa automatica usa quelli che hanno una chiave.
+# Parte da sola anche quando questo file cambia su un ramo claude/.
+name: esperimento9e
+on:
+  schedule:
+    - cron: "30 8 * * *"
+  workflow_dispatch:
+    inputs:
+      modello:
+        description: "gemini, groq o mistral (vuoto = tutti quelli con una chiave)"
+        default: ""
+      semi:
+        description: "semi in tutto"
+        default: "30"
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/esperimento9e.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: esperimento9e
+
+env:
+  SEMI: ${{ inputs.semi || '30' }}
+  GEMINI_MODEL: gemini-2.5-flash
+  GEMINI_INTERVALLO: "7"
+  LLM_INTERVALLO: "8"
+
+jobs:
+  puntata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - name: archivio dei risultati (ramo risultati-fase9e)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin risultati-fase9e >/dev/null; then
+            git fetch origin risultati-fase9e
+            git worktree add archivio origin/risultati-fase9e
+            git -C archivio checkout -B risultati-fase9e
+          else
+            git worktree add --orphan -b risultati-fase9e archivio
+          fi
+          mkdir -p archivio/parti
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "craftax==1.7.0" "jax==0.12.1" "scikit-learn==1.7.1" pytest
+      - name: test
+        run: python -m pytest -q tests/test_fase9.py
+      - name: semi della giornata
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OMP_NUM_THREADS: "1"
+        run: |
+          MODELLI="${{ inputs.modello }}"
+          if [ -z "$MODELLI" ]; then
+            MODELLI=""
+            [ -n "$GEMINI_API_KEY" ] && MODELLI="$MODELLI gemini"
+            [ -n "$GROQ_API_KEY" ] && MODELLI="$MODELLI groq"
+            [ -n "$MISTRAL_API_KEY" ] && MODELLI="$MODELLI mistral"
+          fi
+          echo "modelli: $MODELLI"
+          P=$(date -u +%Y%m%d_%H%M)
+          # i modelli girano in parallelo: ognuno ha la sua quota
+          for M in $MODELLI; do
+            python -m fase9.esperimento9e $SEMI --modello $M --cartella archivio/parti \
+              > archivio/parti/registro_${M}_$P.txt 2> archivio/parti/diario_${M}_$P.txt &
+          done
+          wait
+          tail -n 40 archivio/parti/registro_*_$P.txt
+      - name: unione e salvataggio nel ramo
+        if: always()
+        run: |
+          if ls archivio/parti/esperimento9e_*.json.gz >/dev/null 2>&1; then
+            python -m fase9.unisci9e archivio/parti/esperimento9e_*.json.gz > archivio/riassunto9e.txt
+            cp risultati/esperimento9e.json.gz archivio/esperimento9e.json.gz
+          fi
+          cd archivio
+          git add -A
+          git commit -m "Esperimento 9e: puntata del $(date -u +%Y-%m-%d)" || exit 0
+          git push origin risultati-fase9e
