@@ -1,10 +1,11 @@
 """Esperimento 9b: curiosità e pianificazione in Craftax Classic.
 
-Uso:  python -m fase9.esperimento9b N_SEMI --strategia {casuale,curiosa locale,pianificata}
+Uso:  python -m fase9.esperimento9b N_SEMI --strategia {casuale,curiosa locale,pianificata,catene,catene senza coppie}
                                     [--da 0] [--passi 10000] [--ogni 500] [--parte nome]
 
 Come la 9a, ma le azioni le sceglie un agente (agenti9.py) guidato dall'incertezza del cervello simbolico 9;
-l'albero 9 impara passivamente dagli stessi passi. Stesse misure della 9a (esperimento9a.misura) più il
+l'albero 9 impara passivamente dagli stessi passi. 9b-bis: strategia "catene" (agenti9.AgenteCatene) con il
+cervello che sospetta le coppie mai viste; "catene senza coppie" è lo stesso agente senza quel sospetto. Stesse misure della 9a (esperimento9a.misura) più il
 passo della prima volta di ogni esito e i traguardi per episodio.
 """
 from __future__ import annotations
@@ -24,7 +25,7 @@ from .ponte import AZIONI, DAVANTI, N_AZIONI, Mondo9, nome_esito, prove_costruit
 def una_corsa(strategia, seme, passi, ogni, det_az, cas, vissuto_az, tot_vissuto, prove_piantina):
     t0 = time.time()
     m = Mondo9(seme, vista=True)
-    cs, ca = CervelloSimbolico9(seme), CervelloAlbero9(seme)
+    cs, ca = CervelloSimbolico9(seme, coppie=(strategia == "catene")), CervelloAlbero9(seme)
     agente = AGENTI[strategia](cs, seme)
     oss = m.osserva()
     curva, prima_volta, traguardi_ep, ultimi = [], {}, [], None
@@ -53,6 +54,7 @@ def una_corsa(strategia, seme, passi, ogni, det_az, cas, vissuto_az, tot_vissuto
         "regole_simbolico": {AZIONI[a]: cs.descrivi(a) for a in range(N_AZIONI)},
         "ripianificazioni": getattr(agente, "ripianificazioni", None),
         "esplorazioni": getattr(agente, "esplorazioni", None),
+        "catene": getattr(agente, "catene", None), "bisogni": getattr(agente, "bisogni", None),
         "ricalcoli": cs.ricalcoli, "secondi": time.time() - t0,
     }
 

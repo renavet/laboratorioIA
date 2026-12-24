@@ -194,3 +194,41 @@ def test_83_pianificatore_va_all_albero_evitando_la_lava():
     assert azioni[-1] == A["fai"]
     dr, dc = {1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}[d]
     assert ag.memoria.blocco((pos[0] + dr, pos[1] + dc)) == BLOCCHI.index("albero")
+
+
+# --- 9b-bis ---
+
+def test_84_coppie_mai_viste_rendono_incerti():
+    cs = CervelloSimbolico9(0, coppie=True)
+    a = A["crea piccone di legno"]
+    cs.update([(sit(legno=1), a, ())] * 3 + [(sit(tavolo=1), a, ())] * 3 + [(sit(), a, ())] * 3)
+    assert cs.uncertainty(sit(legno=1), a) == 0.0
+    assert cs.uncertainty(sit(legno=1, tavolo=1), a) >= 0.5   # legno e tavolo mai visti insieme
+    senza = CervelloSimbolico9(0)
+    senza.update([(sit(legno=1), a, ())] * 3 + [(sit(tavolo=1), a, ())] * 3 + [(sit(), a, ())] * 3)
+    assert senza.uncertainty(sit(legno=1, tavolo=1), a) < 0.5
+
+
+class _CervelloRicette:
+    """"fai" sull'albero dà legno; crea piccone è incerto solo con legno in tasca."""
+
+    def predict(self, sit, a):
+        if a in (1, 2, 3, 4):
+            return (SI_SPOSTA,) if DAVANTI[sit[0]] == "erba" else ()
+        if a == A["fai"] and DAVANTI[sit[0]] == "albero":
+            return ("bersaglio -> erba", "legno +1")
+        return ()
+
+    def uncertainty(self, sit, a):
+        return 1.0 if (a == A["crea piccone di legno"] and sit[LEGNO] > 0) else 0.0
+
+
+def test_85_catene_raccoglie_legno_per_arrivare_all_ignoto():
+    from fase9.agenti9 import AgenteCatene
+    b = np.full(VISTA, BLOCCHI.index("erba"))
+    b[3, 6] = BLOCCHI.index("albero")  # due caselle a destra
+    ag = AgenteCatene(_CervelloRicette(), 0)
+    piano = ag._pianifica(_oss((20, 20), direzione=1, blocchi=b)) if not ag.memoria.aggiorna(
+        _oss((20, 20), direzione=1, blocchi=b)) else None
+    assert piano[-1] == A["fai"] and ag.catene == 1
+    assert all(x in (1, 2, 3, 4) for x in piano[:-1])

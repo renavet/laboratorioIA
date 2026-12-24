@@ -33,13 +33,15 @@ def main(file):
         for c in d["corse"]:
             per[c["strategia"]].append(c)
         base, param = d["base"], d["param"]
-    ordine = [s for s in ("casuale", "curiosa locale", "pianificata") if s in per]
+    ordine = [s for s in ("casuale", "curiosa locale", "pianificata", "catene senza coppie", "catene") if s in per]
     for s in ordine:
         per[s].sort(key=lambda c: c["seme"])
-    with gzip.open("risultati/esperimento9b.json.gz", "wt") as g:
+    uscita = "risultati/esperimento9b_bis.json.gz" if any(s.startswith("catene") for s in ordine) else \
+        "risultati/esperimento9b.json.gz"
+    with gzip.open(uscita, "wt") as g:
         json.dump({"param": param, "base": base, "corse": {s: per[s] for s in ordine}}, g)
 
-    print(f"Esperimento 9b: {', '.join(f'{s} {len(per[s])} semi' for s in ordine)}; {param['passi']} passi.\n")
+    print(f"Esperimento 9b{'-bis' if 'bis' in uscita else ''}: {', '.join(f'{s} {len(per[s])} semi' for s in ordine)}; {param['passi']} passi.\n")
     print("Confronto alla fine (cervello simbolico, che guida la curiosità; albero tra parentesi)")
     for m in ("regole eventi", "vissuto eventi", "regole"):
         print(f"- {m}:")

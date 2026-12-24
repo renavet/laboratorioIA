@@ -15,7 +15,9 @@ Esito: una tupla ordinata di cambiamenti, vuota se non cambia nulla:
 - "bersaglio -> X": la casella bersaglio diventa X;
 - "legno +1", "pietra -1"...: cambi d'inventario;
 - "beve", "mangia": acqua o cibo salgono;
-- "muore": la salute arriva a zero (dalla 9b; l'episodio ricomincia in un mondo nuovo).
+- "muore": la salute passa in un colpo da almeno 5 a zero, cioè una morte improvvisa causata dall'azione
+  (la lava). Le morti lente, per fame o per gli zombie, non dipendono dall'ultima azione e restano fuori:
+  contate come esito avrebbero reso "casuali" tutte le azioni (dalla 9b-bis; nella 9b contava ogni morte).
 Salute, energia, luce e il passare del tempo restano fuori (sono il "rumore di fondo" del mondo).
 
 Per velocità passo e traduzione sono un'unica funzione JAX compilata: dal mondo escono solo pochi numeri.
@@ -81,6 +83,7 @@ class Osservazione(NamedTuple):
     dorme: bool
     blocchi: np.ndarray   # VISTA, indici in BLOCCHI; centrata sull'agente
     creature: np.ndarray  # VISTA, -1 oppure indice in CREATURE
+    bisogni: tuple = (9, 9, 9, 9)  # salute, cibo, acqua, energia (0-9), come li mostra Craftax (9b-bis)
 
 
 def situazione_testo(sit: tuple) -> str:
@@ -183,7 +186,7 @@ def _costruisci():
             jnp.any(nuovo.player_position != s.player_position)[None].astype(jnp.int32),
             b_prima[None], blocco(nuovo, pos)[None], inv_prima, inventario(nuovo),
             jnp.array([s.player_drink, nuovo.player_drink, s.player_food, nuovo.player_food], dtype=jnp.int32),
-            (nuovo.player_health <= 0)[None].astype(jnp.int32),
+            ((s.player_health >= 5) & (nuovo.player_health <= 0))[None].astype(jnp.int32),
             fine[None].astype(jnp.int32)]).astype(jnp.int32)
         return nuovo, sit, v, nuovo.achievements
 
@@ -199,7 +202,9 @@ def _costruisci():
         cr = jnp.pad(cr, ((r, r), (c, c)), constant_values=-1)
         creature = jax.lax.dynamic_slice(cr, (s.player_position[0], s.player_position[1]), VISTA)
         dati = jnp.concatenate([s.player_position, jnp.asarray(s.player_direction)[None], inventario(s),
-                                jnp.asarray(s.is_sleeping)[None].astype(jnp.int32)]).astype(jnp.int32)
+                                jnp.asarray(s.is_sleeping)[None].astype(jnp.int32),
+                                jnp.array([s.player_health, s.player_food, s.player_drink, s.player_energy],
+                                          dtype=jnp.int32)]).astype(jnp.int32)
         return dati, blocchi.astype(jnp.int32), creature
 
     _COMPILATE.update(
@@ -214,8 +219,9 @@ def _costruisci():
 def _osservazione(dati, blocchi, creature) -> Osservazione:
     dati = np.asarray(dati)
     inv = tuple(int(x) for x in dati[3:3 + N_OGGETTI])
+    k = 4 + N_OGGETTI
     return Osservazione((int(dati[0]), int(dati[1])), int(dati[2]), inv, bool(dati[3 + N_OGGETTI]),
-                        np.asarray(blocchi), np.asarray(creature))
+                        np.asarray(blocchi), np.asarray(creature), tuple(int(x) for x in dati[k:k + 4]))
 
 
 class Mondo9:

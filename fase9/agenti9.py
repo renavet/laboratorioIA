@@ -157,11 +157,14 @@ class AgentePianificatore(_Curioso):
             self.piano, self.atteso = [], None
 
     def _attraversabili(self, liv, dorme) -> dict:
-        """Per ogni cosa che può stare in una casella: (si attraversa?, si muore?) secondo il cervello."""
+        """{(movimento, cosa nella casella): (si attraversa?, si muore?)} secondo il cervello. Ogni movimento
+        usa le regole imparate per sé: se si usasse la stessa regola per tutti, un errore su "su" non
+        correggerebbe mai la previsione usata per pianificare "su"."""
         out = {}
-        for b in range(len(DAVANTI)):
-            e = self.cervello.predict(situazione(b, liv, 0, 0, dorme), 2)
-            out[b] = (SI_SPOSTA in e and MUORE not in e, MUORE in e)
+        for a in DIREZIONI:
+            for b in range(len(DAVANTI)):
+                e = self.cervello.predict(situazione(b, liv, 0, 0, dorme), a)
+                out[(a, b)] = (SI_SPOSTA in e and MUORE not in e, MUORE in e)
         return out
 
     def _bfs(self, oss, passa):
@@ -180,7 +183,7 @@ class AgentePianificatore(_Curioso):
                 b = m.cosa(t)  # le creature visibili ora contano, quelle lontane no
                 if b < 0:
                     continue  # mai vista: non ci si pianifica
-                si, muore = passa[b]
+                si, muore = passa[(a, b)]
                 if muore:
                     continue
                 nuovo = (t[0], t[1], a) if si else (r, c, a)
@@ -269,9 +272,200 @@ class AgentePianificatore(_Curioso):
         if a in MOVIMENTI and self.piano:
             dr, dc = DIREZIONI[a]
             t = (oss.pos[0] + dr, oss.pos[1] + dc)
-            si, _ = self._attraversabili(livelli(oss.inventario), int(oss.dorme))[self.memoria.cosa(t)]
+            si, _ = self._attraversabili(livelli(oss.inventario), int(oss.dorme))[(a, self.memoria.cosa(t))]
             self.atteso = ((t if si else oss.pos), a)
         return a
 
 
 AGENTI = {"casuale": AgenteCasuale, "curiosa locale": AgenteCuriosoLocale, "pianificata": AgentePianificatore}
+
+
+# --- 9b-bis: catene attraverso l'inventario e bisogni ---
+
+AZIONI_CREA = tuple(range(11, 17))
+AZIONI_FAI_PIAZZA = (5, 7, 8, 9, 10)
+FAI, DORMI = AZIONI.index("fai"), AZIONI.index("dormi")
+SALUTE, CIBO, ACQUA, ENERGIA = range(4)
+SOGLIA_BISOGNO = 4     # sotto questo livello (su 9) l'agente va a bere o a mangiare
+SOGLIA_SONNO = 2       # sotto questo livello di energia dorme
+MAX_PROFONDITA, MAX_STATI = 10, 5000
+
+
+class AgenteCatene(AgentePianificatore):
+    """La pianificata della 9b più due pezzi:
+
+    1. Bisogni (conoscenza di base dichiarata, come la fame): con acqua o cibo sotto SOGLIA_BISOGNO va dove il
+       cervello prevede "beve" o "mangia" e lo fa; con energia sotto SOGLIA_SONNO dorme.
+    2. Catene: se nulla di incerto è raggiungibile subito, cerca nel modello la catena più corta di azioni
+       "fai", "piazza", "crea" che porta a una situazione incerta, attraverso l'inventario. Lo stato astratto
+       è (livelli d'inventario, c'è un tavolo, c'è una fornace); le azioni possibili sono quelle sulle cose che
+       si vedono sulla mappa raggiungibile (più il tavolo e la fornace appena piazzati); l'effetto è l'esito
+       previsto dal cervello. Si esegue solo la prima azione della catena, poi si ripianifica.
+    """
+    nome = "catene"
+
+    def __init__(self, cervello, seme):
+        super().__init__(cervello, seme)
+        self.catene = 0
+        self.bisogni = 0
+        self.obiettivo = None  # (situazione, azione) che il piano in corso vuole provare
+
+    def scegli(self, oss):
+        if not self.piano:
+            self.obiettivo = None
+        a = super().scegli(oss)
+        if not self.piano and self.obiettivo is not None:
+            # ultima azione del piano: conta come tentativo anche se nel frattempo la situazione è cambiata
+            # (una creatura che si sposta): senza questo l'agente riprova all'infinito la stessa situazione
+            self.tentativi[self.obiettivo] += 1
+            self.obiettivo = None
+        return a
+
+    def _valori(self, liv, dorme, chiavi) -> dict:
+        out = {}
+        for b, tav, forn in chiavi:
+            for a in AZIONI_FAI_PIAZZA + AZIONI_CREA + (DORMI,):
+                out[(b, tav, forn, a)] = self.valore(situazione(b, liv, tav, forn, dorme), a)
+        return out
+
+    def _stati(self, oss, dist):
+        m = self.memoria
+        stati = {}
+        for (r, c, d), k in dist.items():
+            dr, dc = DIREZIONI[d]
+            t = (r + dr, c + dc)
+            b = m.cosa(t) if (r, c) == oss.pos else m.blocco(t)
+            if b < 0:
+                continue
+            stati[(r, c, d)] = ((b, m.vicino((r, c), TAVOLO_B), m.vicino((r, c), FORNACE_B)), k)
+        return stati
+
+    def _verso(self, stati, prec, condizione, a):
+        """Piano verso lo stato più vicino la cui chiave soddisfa `condizione`, poi l'azione a."""
+        migliori = [(k, st) for st, (ch, k) in stati.items() if condizione(ch)]
+        if not migliori:
+            return None
+        _, st = min(migliori)
+        return self._ricostruisci(prec, st) + [a]
+
+    def _cerca_effetto(self, liv, dorme, chiavi, effetto):
+        """(b, tav, forn, a) raggiungibili il cui esito previsto contiene `effetto`."""
+        out = []
+        for b, tav, forn in chiavi:
+            sit = situazione(b, liv, tav, forn, dorme)
+            if effetto in self.cervello.predict(sit, FAI):
+                out.append((b, tav, forn))
+        return out
+
+    def _catena(self, liv, dorme, chiavi):
+        """Prima azione (chiave, azione) della catena più corta verso una situazione incerta, o None."""
+        tipi = {b for b, _, _ in chiavi}
+        tav0 = int(any(t for _, t, _ in chiavi))
+        forn0 = int(any(f for _, _, f in chiavi))
+
+        def operazioni(stato):
+            lv, tav, forn = stato
+            ops = []
+            for b in tipi:
+                for a in AZIONI_FAI_PIAZZA:
+                    ops.append(((b, 0, 0), a))
+            for t in range(tav + 1):
+                for f in range(forn + 1):
+                    for a in AZIONI_CREA:
+                        ops.append(((ERBA_B, t, f), a))
+            return ops
+
+        inizio = (liv, tav0, forn0)
+        visti = {inizio: None}
+        coda = deque([(inizio, 0)])
+        while coda and len(visti) < MAX_STATI:
+            stato, prof = coda.popleft()
+            lv, tav, forn = stato
+            for (b, t, f), a in operazioni(stato):
+                sit = situazione(b, lv, t, f, dorme)
+                if prof > 0 and self.valore(sit, a) >= SOGLIA:
+                    # trovata: risale alla prima operazione
+                    s = stato
+                    primo = ((b, t, f), a)
+                    while visti[s] is not None:
+                        s, primo = visti[s]
+                    return primo
+                if prof >= MAX_PROFONDITA:
+                    continue
+                e = self.cervello.predict(sit, a)
+                lv2 = inventario_dopo(lv, e)
+                tav2 = int(tav or "bersaglio -> tavolo" in e)
+                forn2 = int(forn or "bersaglio -> fornace" in e)
+                nuovo = (lv2, tav2, forn2)
+                if nuovo not in visti:
+                    visti[nuovo] = (stato, ((b, t, f), a))
+                    coda.append((nuovo, prof + 1))
+        return None
+
+    def _pianifica(self, oss):
+        self.ripianificazioni += 1
+        m = self.memoria
+        liv, dorme = livelli(oss.inventario), int(oss.dorme)
+        passa = self._attraversabili(liv, dorme)
+        dist, prec = self._bfs(oss, passa)
+        stati = self._stati(oss, dist)
+        chiavi = {ch for ch, _ in stati.values()}
+        # 1. bisogni
+        if not dorme:
+            if oss.bisogni[ENERGIA] < SOGLIA_SONNO:
+                self.bisogni += 1
+                return [DORMI]
+            for indice, effetto in ((ACQUA, "beve"), (CIBO, "mangia")):
+                if oss.bisogni[indice] < SOGLIA_BISOGNO:
+                    buone = set(self._cerca_effetto(liv, dorme, chiavi, effetto))
+                    piano = self._verso(stati, prec, lambda ch: ch in buone, FAI)
+                    if piano:
+                        self.bisogni += 1
+                        return piano
+        # 2. qualcosa di incerto raggiungibile subito (come la 9b, senza novità)
+        valori = self._valori(liv, dorme, chiavi)
+        migliore, scelta = SOGLIA, None
+        for st, ((b, tav, forn), k) in stati.items():
+            for a in range(1, N_AZIONI):
+                if a in MOVIMENTI:
+                    if a != st[2]:
+                        continue
+                    v = self.valore(situazione(b, liv, tav, forn, dorme), a)
+                elif (b, tav, forn, a) in valori:
+                    v = valori[(b, tav, forn, a)]
+                else:
+                    continue
+                v -= LAMBDA * k
+                if v > migliore + 1e-12:
+                    migliore, scelta = v, (st, a)
+        if scelta is not None:
+            st, a = scelta
+            (b, tav, forn), _ = stati[st]
+            self.obiettivo = (situazione(b, liv, tav, forn, dorme), a)
+            return self._ricostruisci(prec, st) + [a]
+        # 3. catena attraverso l'inventario
+        primo = self._catena(liv, dorme, chiavi)
+        if primo is not None:
+            (b, t, f), a = primo
+            if a in AZIONI_CREA:
+                cond = lambda ch: ch[1] >= t and ch[2] >= f
+            else:
+                cond = lambda ch: ch[0] == b
+            piano = self._verso(stati, prec, cond, a)
+            if piano:
+                self.catene += 1
+                return piano
+        # 4. esplorare
+        self.esplorazioni += 1
+        confine = None
+        for (r, c, d), k in sorted(dist.items(), key=lambda kv: kv[1]):
+            if any(m.blocco((r + dr, c + dc)) == -1 for dr, dc in DIREZIONI.values()):
+                confine = (r, c, d)
+                break
+        if confine is None or confine == (oss.pos[0], oss.pos[1], oss.direzione):
+            return [self.rng.randrange(N_AZIONI)]
+        return self._ricostruisci(prec, confine)
+
+
+AGENTI["catene"] = AgenteCatene
+AGENTI["catene senza coppie"] = AgenteCatene  # stesso agente, cervello senza ottimismo sulle coppie

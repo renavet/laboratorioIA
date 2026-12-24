@@ -24,6 +24,10 @@ Incertezza: disaccordo del comitato delle tabelle lunghe al massimo minima + 2 (
 vista vale un voto a parte, "non so"). Se la situazione ha un valore mai visto con quell'azione (per
 esempio 1 legno quando con "crea piccone" si è sempre avuto 0 legni) l'incertezza è piena: nessuna
 tabella può dire nulla su una caratteristica che nei dati non è mai cambiata (ottimismo verso l'ignoto).
+Con coppie=True (9b-bis) l'incertezza è almeno INCERTEZZA_COPPIA se nella situazione ci sono due cose
+mai viste insieme con quell'azione (la cosa davanti e le caratteristiche presenti, cioè maggiori di 0):
+le regole "in coppia" della Fase 8e (legno E tavolo) il comitato da solo non le sospetta. Non vale per i
+movimenti, che dipendono solo da ciò che c'è davanti.
 
 Cervello albero 9: un albero di decisione (scikit-learn) per azione sulle stesse caratteristiche,
 cresciuto finché i gruppi sono puri; ogni riga distinta pesa quante volte è stata vista e porta
@@ -37,12 +41,13 @@ from collections import Counter
 
 import numpy as np
 
-from .ponte import CARATTERISTICHE, DAVANTI, N_AZIONI, N_CAR
+from .ponte import CARATTERISTICHE, DAVANTI, MOVIMENTI, N_AZIONI, N_CAR
 
 CASUALE = "casuale"
 NON_SO = "non so"
 MAX_S = 6            # caratteristiche al massimo in una tabella
 MAX_COMITATO = 50
+INCERTEZZA_COPPIA = 0.5
 
 
 def _maggioranza(cont: Counter):
@@ -188,8 +193,10 @@ class _Modello:
 class CervelloSimbolico9:
     nome = "simbolico"
 
-    def __init__(self, seme: int = 0):
+    def __init__(self, seme: int = 0, coppie: bool = False):
         self.rng = random.Random(seme)
+        self.coppie = coppie
+        self.coppie_viste = [set() for _ in range(N_AZIONI)]
         self.per_azione = [_Dati() for _ in range(N_AZIONI)]
         self.per_bersaglio = [dict() for _ in range(N_AZIONI)]  # azione -> {v: _Dati}
         self.modelli: list[_Modello | None] = [None] * N_AZIONI
@@ -207,6 +214,11 @@ class CervelloSimbolico9:
             for i, x in enumerate(sit):
                 if x not in self.valori_visti[a][i]:
                     self.valori_visti[a][i].add(x)
+                    self._cache_inc[a].clear()
+            if self.coppie:
+                nuove = self._coppie(sit) - self.coppie_viste[a]
+                if nuove:
+                    self.coppie_viste[a] |= nuove
                     self._cache_inc[a].clear()
             self.per_bersaglio[a].setdefault(sit[0], _Dati()).aggiungi(sit, e)
             self.prove[a] += 1
@@ -282,9 +294,19 @@ class CervelloSimbolico9:
             c[sit] = self._incertezza(sit, a)
         return c[sit]
 
+    @staticmethod
+    def _coppie(sit) -> set:
+        presenti = [(0, sit[0])] + [(i, 1) for i in range(1, N_CAR - 1) if sit[i] > 0]  # "dorme" escluso
+        return {(p, q) for k, p in enumerate(presenti) for q in presenti[k + 1:]}
+
     def _incertezza(self, sit, a) -> float:
         if any(x not in visti for x, visti in zip(sit, self.valori_visti[a])):
             return 1.0
+        if self.coppie and a not in MOVIMENTI and not self._coppie(sit) <= self.coppie_viste[a]:
+            return max(INCERTEZZA_COPPIA, self._incertezza_comitato(sit, a))
+        return self._incertezza_comitato(sit, a)
+
+    def _incertezza_comitato(self, sit, a) -> float:
         m = self.modelli[a]
         if m is None:
             return 1.0
