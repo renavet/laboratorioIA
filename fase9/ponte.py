@@ -84,6 +84,7 @@ class Osservazione(NamedTuple):
     blocchi: np.ndarray   # VISTA, indici in BLOCCHI; centrata sull'agente
     creature: np.ndarray  # VISTA, -1 oppure indice in CREATURE
     bisogni: tuple = (9, 9, 9, 9)  # salute, cibo, acqua, energia (0-9), come li mostra Craftax (9b-bis)
+    luce: float = 1.0  # 1 di giorno, verso 0 di notte (9c)
 
 
 def situazione_testo(sit: tuple) -> str:
@@ -204,7 +205,8 @@ def _costruisci():
         dati = jnp.concatenate([s.player_position, jnp.asarray(s.player_direction)[None], inventario(s),
                                 jnp.asarray(s.is_sleeping)[None].astype(jnp.int32),
                                 jnp.array([s.player_health, s.player_food, s.player_drink, s.player_energy],
-                                          dtype=jnp.int32)]).astype(jnp.int32)
+                                          dtype=jnp.int32),
+                                jnp.round(100 * s.light_level)[None].astype(jnp.int32)]).astype(jnp.int32)
         return dati, blocchi.astype(jnp.int32), creature
 
     _COMPILATE.update(
@@ -221,7 +223,8 @@ def _osservazione(dati, blocchi, creature) -> Osservazione:
     inv = tuple(int(x) for x in dati[3:3 + N_OGGETTI])
     k = 4 + N_OGGETTI
     return Osservazione((int(dati[0]), int(dati[1])), int(dati[2]), inv, bool(dati[3 + N_OGGETTI]),
-                        np.asarray(blocchi), np.asarray(creature), tuple(int(x) for x in dati[k:k + 4]))
+                        np.asarray(blocchi), np.asarray(creature), tuple(int(x) for x in dati[k:k + 4]),
+                        float(dati[k + 4]) / 100)
 
 
 class Mondo9:

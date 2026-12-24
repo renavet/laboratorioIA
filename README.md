@@ -27,3 +27,5 @@ esito "casuale") e l'albero 9. Esperimento 9a (esplorazione casuale): Actions ->
 nell'artefatto `esperimento9a-completo`. Serve `pip install craftax==1.7.0` (JAX, gira su CPU).
 Esperimento 9b (curiosità e pianificazione: `fase9/agenti9.py` con mappa ricordata, agente curioso locale e
 agente che pianifica): Actions -> esperimento9b; risultati nell'artefatto `esperimento9b-completo`.
+Esperimento 9c (la macchina sceglie cosa guardare: `fase9/primitive9.py` con 125 primitive candidate, golosa ed
+evoluzione senza specie sui dati dell'agente a catene): Actions -> esperimento9c; artefatto `esperimento9c-completo`.

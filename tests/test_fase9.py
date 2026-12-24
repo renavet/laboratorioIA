@@ -1,4 +1,4 @@
-"""Test 74-80 della Fase 9: il ponte verso Craftax e i cervelli 9.
+"""Test 74-88 della Fase 9: il ponte verso Craftax, i cervelli 9, gli agenti e le primitive della 9c.
 
 I test 74-76 usano Craftax (JAX): se il pacchetto non c'è vengono saltati.
 """
@@ -232,3 +232,63 @@ def test_85_catene_raccoglie_legno_per_arrivare_all_ignoto():
         _oss((20, 20), direzione=1, blocchi=b)) else None
     assert piano[-1] == A["fai"] and ag.catene == 1
     assert all(x in (1, 2, 3, 4) for x in piano[:-1])
+
+
+# --- 9c: primitive candidate e idoneità ---
+
+def test_86_primitive_calcolate_dalla_finestra():
+    from fase9.ponte import BLOCCHI, CREATURE, VISTA
+    from fase9.primitive9 import N_PRIMITIVE, NOMI, NOSTRE, calcola, vicine
+    bl = np.full((1,) + VISTA, BLOCCHI.index("erba"))
+    cr = np.full((1,) + VISTA, -1)
+    bl[0, 3, 5] = BLOCCHI.index("albero")       # a destra dell'agente (centro 3,4)
+    bl[0, 1, 2] = BLOCCHI.index("tavolo")       # a 2 caselle
+    cr[0, 4, 4] = CREATURE.index("mucca")       # sotto
+    inv = np.zeros((1, 12), dtype=int)
+    inv[0, 0] = 5
+    p = calcola(bl, cr, [2], inv, [0], [(9, 5, 5, 9)], [1.0], [A["fai"]])[0]
+    assert len(p) == N_PRIMITIVE == len(NOMI)
+    nome = {n: p[i] for i, n in enumerate(NOMI)}
+    assert DAVANTI[nome["bersaglio"]] == "albero" and nome["legno"] == 3
+    assert nome["tavolo entro 1"] == 0 and nome["tavolo entro 2"] == 1 and nome["tavolo entro 3"] == 1
+    assert nome["mucca entro 1"] == 1 and nome["luce"] == 2
+    assert DAVANTI[nome["casella +1,+0"]] == "mucca"
+    # il bersaglio di un movimento è nella direzione del movimento, non in quella guardata
+    giu = calcola(bl, cr, [2], inv, [0], [(9, 5, 5, 9)], [1.0], [A["giù"]])[0]
+    assert DAVANTI[giu[0]] == "mucca"
+    assert len(NOSTRE) == 16 and NOMI.index("tavolo entro 2") in vicine(NOMI.index("tavolo entro 1"))
+
+
+def _dati_finti(n=600, seme=0):
+    """Mondo finto: 'crea piccone di legno' riesce se c'è legno e un tavolo entro 1; il resto non fa nulla."""
+    from fase9.primitive9 import N_PRIMITIVE, NOMI
+    rng = np.random.default_rng(seme)
+    prim = rng.integers(0, 2, size=(n, N_PRIMITIVE)).astype(np.int16)
+    prim[:, 0] = DAVANTI.index("erba")
+    az = rng.choice([A["crea piccone di legno"], A["fermo"]], size=n)
+    t1 = NOMI.index("tavolo entro 1")
+    ok = (az == A["crea piccone di legno"]) & (prim[:, 1] > 0) & (prim[:, t1] == 1)
+    esiti = [("legno -1", "piccone di legno +1") if o else () for o in ok]
+    return prim, az, esiti
+
+
+def test_87_idoneita_premia_tavolo_entro_1():
+    from fase9.primitive9 import NOMI, Valutatore9
+    prim, az, esiti = _dati_finti()
+    pt, at, ep = _dati_finti(400, seme=1)
+    conteggi = [Counter([e]) for e in ep]
+    v = Valutatore9((prim, az, esiti), (pt, at, conteggi), punti=(200, 600))
+    giusto = frozenset({1, NOMI.index("tavolo entro 1")})
+    assert v(giusto) > v(frozenset({1, NOMI.index("tavolo entro 2")})) + 0.1
+    assert v(giusto) > v(frozenset({1})) + 0.1
+    assert v(frozenset()) == pytest.approx(0.5)  # sempre "nulla": metà dell'accuratezza bilanciata
+
+
+def test_88_golosa_trova_la_coppia():
+    from fase9.primitive9 import NOMI, Valutatore9, aggiunta_golosa9
+    prim, az, esiti = _dati_finti()
+    pt, at, ep = _dati_finti(400, seme=1)
+    v = Valutatore9((prim, az, esiti), (pt, at, [Counter([e]) for e in ep]), punti=(600,))
+    g = aggiunta_golosa9(v)
+    assert {1, NOMI.index("tavolo entro 1")} <= set(g.scelto)
+    assert v(g.scelto) > 0.95

@@ -1,0 +1,77 @@
+# Esperimento 9c (Craftax, la macchina sceglie le primitive): N repliche, una per macchina. Si lancia a mano da
+# "Actions" -> "Run workflow"; parte da sola anche quando questo file cambia su un ramo claude/ (finché il workflow
+# non è sul ramo principale, GitHub non permette di lanciarlo a mano).
+name: esperimento9c
+on:
+  workflow_dispatch:
+    inputs:
+      repliche:
+        description: "repliche (una per macchina)"
+        default: "10"
+      passi:
+        description: "passi dell'agente a catene per replica"
+        default: "10000"
+      valutazioni:
+        description: "valutazioni per evoluzione e ricerca a caso"
+        default: "960"
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/esperimento9c.yml"]
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      repliche: ${{ steps.p.outputs.repliche }}
+    steps:
+      - id: p
+        run: python3 -c "import json;print('repliche='+json.dumps(list(range(int('${{ inputs.repliche || 10 }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: ${{ fromJson(needs.piano.outputs.repliche) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "craftax==1.7.0" "jax==0.12.1" "scikit-learn==1.7.1" pytest
+      - name: test
+        run: python -m pytest -q tests/test_fase9.py tests/test_evoluzione.py
+      - name: replica
+        env:
+          OMP_NUM_THREADS: "1"
+        run: |
+          python -m fase9.esperimento9c 1 --da ${{ matrix.replica }} --passi ${{ inputs.passi || 10000 }} \
+            --valutazioni ${{ inputs.valutazioni || 960 }} --parte r${{ matrix.replica }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replica-${{ matrix.replica }}
+          path: risultati/esperimento9c_*.json.gz
+
+  unisci:
+    needs: corse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "craftax==1.7.0" "jax==0.12.1" "scikit-learn==1.7.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m fase9.unisci9c parti/*.json.gz | tee risultati/riassunto9c.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento9c-completo
+          path: |
+            risultati/esperimento9c.json.gz
+            risultati/riassunto9c.txt
