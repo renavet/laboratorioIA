@@ -20,3 +20,8 @@ Esperimento 7 (Fase 7, TV rumorosa: `mondo.step7`, `cervelli/simbolico7.py`, `cu
 Esperimento 8 (Fase 8, evoluzione delle primitive: `mondi8.py`, `primitive8.py`, `evoluzione8.py`): Actions ->
 esperimento8 -> Run workflow (una replica per macchina); risultati nell'artefatto `esperimento8-completo`.
 Esperimento 8e (pavimento colorato, regole che dipendono da due o tre colori insieme): Actions -> esperimento8e.
+
+Fase 9 (Craftax Classic, cartella `fase9/`): `ponte.py` traduce ogni passo di Craftax in situazione ed esito
+(e costruisce la griglia fissa di prove), `cervelli9.py` contiene il simbolico 9 (tabelle minime in bit, con
+esito "casuale") e l'albero 9. Esperimento 9a (esplorazione casuale): Actions -> esperimento9a; risultati
+nell'artefatto `esperimento9a-completo`. Serve `pip install craftax==1.7.0` (JAX, gira su CPU).
