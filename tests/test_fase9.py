@@ -121,3 +121,76 @@ def test_80_albero_impara_e_generalizza_le_soglie():
     ca.update(dati)
     assert ca.predict(sit(tavolo=1, legno=3), a) == PICCONE  # soglia "legno > 0.5": vale anche per 3
     assert ca.predict(sit(tavolo=0, legno=3), a) == ()
+
+
+# --- 9b: agenti ---
+
+from fase9.agenti9 import (AgentePianificatore, Memoria, inventario_dopo, livelli, situazione as sit_agente)
+from fase9.ponte import BLOCCHI, Osservazione, VISTA, MUORE
+
+
+def _oss(pos, direzione=2, inventario=(0,) * 12, blocchi=None):
+    b = np.full(VISTA, BLOCCHI.index("erba")) if blocchi is None else blocchi
+    return Osservazione(pos, direzione, inventario, False, b, np.full(VISTA, -1))
+
+
+def test_81_inventario_dopo_e_livelli():
+    liv = livelli((5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+    assert liv[0] == 3
+    assert inventario_dopo(liv, ("legno -1", "piccone di legno +1"))[:7] == (2, 0, 0, 0, 0, 0, 1)
+    assert inventario_dopo((0,) * 12, ("bersaglio -> erba", "legno +1"))[0] == 1
+
+
+def test_82_memoria_ricorda_e_vede_il_tavolo():
+    m = Memoria()
+    b = np.full(VISTA, BLOCCHI.index("erba"))
+    b[2, 3] = BLOCCHI.index("tavolo")  # in alto a sinistra in diagonale rispetto al centro (3, 4)
+    m.aggiorna(_oss((10, 10), blocchi=b))
+    assert m.blocco((9, 9)) == BLOCCHI.index("tavolo") and m.blocco((40, 40)) == -1
+    assert m.vicino((10, 10), BLOCCHI.index("tavolo")) == 1 and m.vicino((12, 12), BLOCCHI.index("tavolo")) == 0
+
+
+class _CervelloFinto:
+    """Si muove su erba e sabbia, la lava uccide; incertezza 1 solo per "fai" davanti all'albero."""
+
+    def predict(self, sit, a):
+        nome = DAVANTI[sit[0]]
+        if a in (1, 2, 3, 4):
+            if nome == "lava":
+                return (MUORE, SI_SPOSTA)
+            return (SI_SPOSTA,) if nome in ("erba", "sabbia") else ()
+        return ()
+
+    def uncertainty(self, sit, a):
+        return 1.0 if (a == A["fai"] and DAVANTI[sit[0]] == "albero") else 0.0
+
+
+def test_83_pianificatore_va_all_albero_evitando_la_lava():
+    b = np.full(VISTA, BLOCCHI.index("erba"))
+    b[3, 5] = BLOCCHI.index("lava")    # subito a destra
+    b[3, 7] = BLOCCHI.index("albero")  # tre caselle a destra
+    ag = AgentePianificatore(_CervelloFinto(), 0)
+    oss = _oss((20, 20), direzione=2, blocchi=b)
+    azioni = []
+    pos, d = (20, 20), 2
+    for _ in range(12):
+        a = ag.scegli(oss)
+        azioni.append(a)
+        if a in (1, 2, 3, 4):
+            from fase9.agenti9 import DIREZIONI
+            dr, dc = DIREZIONI[a]
+            t = (pos[0] + dr, pos[1] + dc)
+            assert ag.memoria.blocco(t) != BLOCCHI.index("lava")  # mai dentro la lava
+            if ag.memoria.blocco(t) == BLOCCHI.index("erba"):
+                pos = t
+            d = a
+            # la finestra si sposta con l'agente: la ricalcoliamo dalla memoria
+            r0, c0 = pos[0] - 3, pos[1] - 4
+            nb = np.array([[ag.memoria.blocco((r0 + i, c0 + j)) for j in range(9)] for i in range(7)])
+            nb[nb < 0] = BLOCCHI.index("erba")
+            oss = _oss(pos, direzione=d, blocchi=nb)
+        else:
+            break
+    assert azioni[-1] == A["fai"]
+    dr, dc = {1: (0, -1), 2: (0, 1), 3: (-1, 0), 4: (1, 0)}[d]
+    assert ag.memoria.blocco((pos[0] + dr, pos[1] + dc)) == BLOCCHI.index("albero")

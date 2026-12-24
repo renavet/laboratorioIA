@@ -25,3 +25,5 @@ Fase 9 (Craftax Classic, cartella `fase9/`): `ponte.py` traduce ogni passo di Cr
 (e costruisce la griglia fissa di prove), `cervelli9.py` contiene il simbolico 9 (tabelle minime in bit, con
 esito "casuale") e l'albero 9. Esperimento 9a (esplorazione casuale): Actions -> esperimento9a; risultati
 nell'artefatto `esperimento9a-completo`. Serve `pip install craftax==1.7.0` (JAX, gira su CPU).
+Esperimento 9b (curiosità e pianificazione: `fase9/agenti9.py` con mappa ricordata, agente curioso locale e
+agente che pianifica): Actions -> esperimento9b; risultati nell'artefatto `esperimento9b-completo`.

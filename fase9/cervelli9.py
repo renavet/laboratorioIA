@@ -21,7 +21,9 @@ perché i bit crescono con le osservazioni anche senza novità.
 Previsione: la casella della tabella; se la combinazione non è mai stata vista si toglie una
 caratteristica alla volta e si prende l'esito più frequente tra le righe che concordano sul resto.
 Incertezza: disaccordo del comitato delle tabelle lunghe al massimo minima + 2 (una combinazione mai
-vista vale un voto a parte, "non so").
+vista vale un voto a parte, "non so"). Se la situazione ha un valore mai visto con quell'azione (per
+esempio 1 legno quando con "crea piccone" si è sempre avuto 0 legni) l'incertezza è piena: nessuna
+tabella può dire nulla su una caratteristica che nei dati non è mai cambiata (ottimismo verso l'ignoto).
 
 Cervello albero 9: un albero di decisione (scikit-learn) per azione sulle stesse caratteristiche,
 cresciuto finché i gruppi sono puri; ogni riga distinta pesa quante volte è stata vista e porta
@@ -194,12 +196,18 @@ class CervelloSimbolico9:
         self._scelte = {}  # (azione, chiave) -> S scelto, per tenere la scelta finché resta minima
         self.ricalcoli = 0
         self.prove = [0] * N_AZIONI
+        self.valori_visti = [[set() for _ in range(N_CAR)] for _ in range(N_AZIONI)]
         self._cache = [dict() for _ in range(N_AZIONI)]
+        self._cache_inc = [dict() for _ in range(N_AZIONI)]
 
     def update(self, passi) -> None:
         da_rifare = set()
         for sit, a, e in passi:
             nuovo = self.per_azione[a].aggiungi(sit, e)
+            for i, x in enumerate(sit):
+                if x not in self.valori_visti[a][i]:
+                    self.valori_visti[a][i].add(x)
+                    self._cache_inc[a].clear()
             self.per_bersaglio[a].setdefault(sit[0], _Dati()).aggiungi(sit, e)
             self.prove[a] += 1
             if nuovo or self.prove[a] % 50 == 0:
@@ -221,6 +229,7 @@ class CervelloSimbolico9:
     def _rifai(self, a: int):
         self.ricalcoli += 1
         self._cache[a].clear()
+        self._cache_inc[a].clear()
         dati = self.per_azione[a]
         tutte = tuple(range(N_CAR))
         senza_davanti = tuple(range(1, N_CAR))
@@ -268,6 +277,14 @@ class CervelloSimbolico9:
         return self.prevedi(sit, a)[1]
 
     def uncertainty(self, sit, a) -> float:
+        c = self._cache_inc[a]
+        if sit not in c:
+            c[sit] = self._incertezza(sit, a)
+        return c[sit]
+
+    def _incertezza(self, sit, a) -> float:
+        if any(x not in visti for x, visti in zip(sit, self.valori_visti[a])):
+            return 1.0
         m = self.modelli[a]
         if m is None:
             return 1.0

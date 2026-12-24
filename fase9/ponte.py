@@ -14,7 +14,8 @@ Esito: una tupla ordinata di cambiamenti, vuota se non cambia nulla:
 - "si sposta";
 - "bersaglio -> X": la casella bersaglio diventa X;
 - "legno +1", "pietra -1"...: cambi d'inventario;
-- "beve", "mangia": acqua o cibo salgono.
+- "beve", "mangia": acqua o cibo salgono;
+- "muore": la salute arriva a zero (dalla 9b; l'episodio ricomincia in un mondo nuovo).
 Salute, energia, luce e il passare del tempo restano fuori (sono il "rumore di fondo" del mondo).
 
 Per velocità passo e traduzione sono un'unica funzione JAX compilata: dal mondo escono solo pochi numeri.
@@ -53,7 +54,8 @@ TRAGUARDI = ("raccogli legno", "piazza tavolo", "mangia mucca", "raccogli pianti
              "piccone di ferro", "spada di ferro")
 
 SI_SPOSTA = "si sposta"
-BEVE, MANGIA = "beve", "mangia"
+BEVE, MANGIA, MUORE = "beve", "mangia", "muore"
+VISTA = (7, 9)  # righe x colonne della finestra che l'agente vede (OBS_DIM di Craftax Classic)
 NULLA = "nulla"
 
 
@@ -67,6 +69,18 @@ class Passo(NamedTuple):
     esito: tuple       # tupla ordinata di stringhe
     fine: bool         # l'episodio è finito (morte o tempo): il passo dopo è in un mondo nuovo
     traguardi: np.ndarray  # traguardi raggiunti finora nell'episodio (22 booleani), dopo il passo
+    oss: "Osservazione | None" = None  # ciò che l'agente vede dopo il passo (nel mondo nuovo, se è finito)
+
+
+class Osservazione(NamedTuple):
+    """Ciò che l'agente sa dopo un passo: posizione e direzione (come contare i propri passi), inventario
+    (livelli 0-3 e quantità vere), se dorme, e la finestra 7x9 di blocchi e creature (-1 = nessuna)."""
+    pos: tuple
+    direzione: int
+    inventario: tuple
+    dorme: bool
+    blocchi: np.ndarray   # VISTA, indici in BLOCCHI; centrata sull'agente
+    creature: np.ndarray  # VISTA, -1 oppure indice in CREATURE
 
 
 def situazione_testo(sit: tuple) -> str:
@@ -98,6 +112,8 @@ def _esito_da_numeri(azione: int, v: np.ndarray) -> tuple:
         cambi.append(BEVE)
     if v[k + 3] > v[k + 2]:
         cambi.append(MANGIA)
+    if v[k + 4]:
+        cambi.append(MUORE)
     return tuple(sorted(cambi))
 
 
@@ -167,23 +183,49 @@ def _costruisci():
             jnp.any(nuovo.player_position != s.player_position)[None].astype(jnp.int32),
             b_prima[None], blocco(nuovo, pos)[None], inv_prima, inventario(nuovo),
             jnp.array([s.player_drink, nuovo.player_drink, s.player_food, nuovo.player_food], dtype=jnp.int32),
+            (nuovo.player_health <= 0)[None].astype(jnp.int32),
             fine[None].astype(jnp.int32)]).astype(jnp.int32)
         return nuovo, sit, v, nuovo.achievements
+
+    def osserva(s):
+        """Posizione, direzione, inventario, sonno e finestra VISTA di blocchi e creature."""
+        r, c = VISTA[0] // 2, VISTA[1] // 2
+        mappa = jnp.pad(s.map, ((r, r), (c, c)), constant_values=BlockType.OUT_OF_BOUNDS.value)
+        blocchi = jax.lax.dynamic_slice(mappa, (s.player_position[0], s.player_position[1]), VISTA)
+        cr = jnp.full(s.map.shape, -1, dtype=jnp.int32)
+        for k, m in enumerate((s.zombies, s.cows, s.skeletons, s.arrows)):
+            p = jnp.where(m.mask[:, None], m.position, -1000)  # fuori mappa: scartate da mode="drop"
+            cr = cr.at[p[:, 0], p[:, 1]].set(k, mode="drop")
+        cr = jnp.pad(cr, ((r, r), (c, c)), constant_values=-1)
+        creature = jax.lax.dynamic_slice(cr, (s.player_position[0], s.player_position[1]), VISTA)
+        dati = jnp.concatenate([s.player_position, jnp.asarray(s.player_direction)[None], inventario(s),
+                                jnp.asarray(s.is_sleeping)[None].astype(jnp.int32)]).astype(jnp.int32)
+        return dati, blocchi.astype(jnp.int32), creature
 
     _COMPILATE.update(
         passo=jax.jit(passo),
         reset=jax.jit(lambda chiave: generate_world(chiave, params, static)),
         situazione=jax.jit(situazione),
+        osserva=jax.jit(osserva),
         jax=jax, jnp=jnp, BlockType=BlockType, CLOSE_BLOCKS=CLOSE_BLOCKS, DIRECTIONS=DIRECTIONS)
     return _COMPILATE
 
 
-class Mondo9:
-    """Craftax Classic visto dai nostri cervelli. Alla fine di un episodio riparte da un mondo nuovo."""
+def _osservazione(dati, blocchi, creature) -> Osservazione:
+    dati = np.asarray(dati)
+    inv = tuple(int(x) for x in dati[3:3 + N_OGGETTI])
+    return Osservazione((int(dati[0]), int(dati[1])), int(dati[2]), inv, bool(dati[3 + N_OGGETTI]),
+                        np.asarray(blocchi), np.asarray(creature))
 
-    def __init__(self, seme: int):
+
+class Mondo9:
+    """Craftax Classic visto dai nostri cervelli. Alla fine di un episodio riparte da un mondo nuovo.
+    Con vista=True ogni passo porta anche l'osservazione (serve agli agenti della 9b)."""
+
+    def __init__(self, seme: int, vista: bool = False):
         c = _costruisci()
         self._c = c
+        self.vista = vista
         self.chiave = c["jax"].random.PRNGKey(seme)
         self.episodi = 0
         self._nuovo_mondo()
@@ -200,7 +242,12 @@ class Mondo9:
         p = Passo(tuple(int(x) for x in sit), azione, _esito_da_numeri(azione, v), bool(v[-1]), trag)
         if p.fine:
             self._nuovo_mondo()
+        if self.vista:
+            p = p._replace(oss=self.osserva())
         return p
+
+    def osserva(self) -> Osservazione:
+        return _osservazione(*self._c["osserva"](self.stato))
 
 
 # --- prove costruite: la griglia fissa della misura "regole" ---

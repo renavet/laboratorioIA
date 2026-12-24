@@ -1,0 +1,69 @@
+"""Unisce le parti dell'esperimento 9b (tutte le strategie) e scrive il riassunto.
+
+Uso:  python -m fase9.unisci9b parti/*.json.gz   (scrive risultati/esperimento9b.json.gz e stampa il riassunto)
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import statistics
+import sys
+from collections import defaultdict
+
+from .unisci9a import fmt, riassunto
+
+# Le ricette e le raccolte rare, in ordine di difficoltà.
+RARI = [("piazza tavolo", "bersaglio -> tavolo, legno -2"),
+        ("crea piccone di legno", "legno -1, piccone di legno +1"),
+        ("fai", "bersaglio -> sentiero, pietra +1"),
+        ("piazza fornace", "bersaglio -> fornace, pietra -1"),
+        ("crea piccone di pietra", "legno -1, piccone di pietra +1, pietra -1"),
+        ("fai", "bersaglio -> sentiero, carbone +1"),
+        ("fai", "bersaglio -> sentiero, ferro +1"),
+        ("crea piccone di ferro", "carbone -1, ferro -1, legno -1, piccone di ferro +1, pietra -1"),
+        ("fai", "bersaglio -> sentiero, diamante +1")]
+
+
+def main(file):
+    per = defaultdict(list)
+    base = param = None
+    for f in file:
+        with gzip.open(f, "rt") as g:
+            d = json.load(g)
+        for c in d["corse"]:
+            per[c["strategia"]].append(c)
+        base, param = d["base"], d["param"]
+    ordine = [s for s in ("casuale", "curiosa locale", "pianificata") if s in per]
+    for s in ordine:
+        per[s].sort(key=lambda c: c["seme"])
+    with gzip.open("risultati/esperimento9b.json.gz", "wt") as g:
+        json.dump({"param": param, "base": base, "corse": {s: per[s] for s in ordine}}, g)
+
+    print(f"Esperimento 9b: {', '.join(f'{s} {len(per[s])} semi' for s in ordine)}; {param['passi']} passi.\n")
+    print("Confronto alla fine (cervello simbolico, che guida la curiosità; albero tra parentesi)")
+    for m in ("regole eventi", "vissuto eventi", "regole"):
+        print(f"- {m}:")
+        for s in ordine:
+            xs = [c["curva"][-1]["simbolico"][m] for c in per[s]]
+            ys = [c["curva"][-1]["albero"][m] for c in per[s]]
+            print(f"    {s:15} {fmt(xs)}   (albero mediana {statistics.median(ys):.3f})")
+    print("- traguardi per episodio:")
+    for s in ordine:
+        tutti = [bin(t).count("1") for c in per[s] for t in c["traguardi_per_episodio"]]
+        ep = [c["episodi"] for c in per[s]]
+        print(f"    {s:15} {fmt(tutti, 2)}; episodi in {param['passi']} passi mediana {statistics.median(ep):.0f}")
+    print("\nRicette e raccolte rare: semi in cui accadono; mediana del passo della prima volta")
+    for az, es in RARI:
+        k = f"{az}: {es}"
+        parti = []
+        for s in ordine:
+            xs = [c["prima_volta"][k] for c in per[s] if k in c["prima_volta"]]
+            parti.append(f"{s} {len(xs)}/{len(per[s])}" + (f" (passo {statistics.median(xs):.0f})" if xs else ""))
+        print(f"- {az} -> {es}: " + "; ".join(parti))
+    for s in ordine:
+        print("\n" + "=" * 100)
+        riassunto(per[s], base, param, f"Strategia {s}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

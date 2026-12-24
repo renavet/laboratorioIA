@@ -43,9 +43,12 @@ def main(file):
     corse.sort(key=lambda c: c["seme"])
     with gzip.open("risultati/esperimento9a.json.gz", "wt") as g:
         json.dump({"param": param, "base": base, "corse": corse}, g)
+    riassunto(corse, base, param, "Esperimento 9a")
 
+
+def riassunto(corse, base, param, titolo):
     n = len(corse)
-    print(f"Esperimento 9a: {n} semi, {param['passi']} passi casuali ciascuno, misure ogni {param['ogni']} passi.")
+    print(f"{titolo}: {n} semi, {param['passi']} passi ciascuno, misure ogni {param['ogni']} passi.")
     print(f"Chi risponde sempre 'non succede nulla': regole {base['regole sempre nulla']:.3f}, "
           f"vissuto {base['vissuto sempre nulla']:.3f}.\n")
 

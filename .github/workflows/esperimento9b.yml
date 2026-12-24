@@ -1,0 +1,80 @@
+# Esperimento 9b (Craftax, curiosità e pianificazione): per ogni strategia N parti da S semi. Si lancia a mano da
+# "Actions" -> "Run workflow"; parte da sola anche quando questo file cambia su un ramo claude/ (finché il workflow
+# non è sul ramo principale, GitHub non permette di lanciarlo a mano).
+name: esperimento9b
+on:
+  workflow_dispatch:
+    inputs:
+      parti:
+        description: "parti per strategia (una per macchina)"
+        default: "10"
+      semi:
+        description: "semi per parte"
+        default: "10"
+      passi:
+        description: "passi per seme"
+        default: "10000"
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/esperimento9b.yml"]
+
+jobs:
+  piano:
+    runs-on: ubuntu-latest
+    outputs:
+      parti: ${{ steps.p.outputs.parti }}
+    steps:
+      - id: p
+        run: python3 -c "import json;print('parti='+json.dumps(list(range(int('${{ inputs.parti || 10 }}')))))" >> "$GITHUB_OUTPUT"
+
+  corse:
+    needs: piano
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        strategia: ["casuale", "curiosa locale", "pianificata"]
+        parte: ${{ fromJson(needs.piano.outputs.parti) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "craftax==1.7.0" "jax==0.12.1" "scikit-learn==1.7.1" pytest
+      - name: test
+        run: python -m pytest -q tests/test_fase9.py
+      - name: corse
+        env:
+          OMP_NUM_THREADS: "1"
+        run: |
+          S=${{ inputs.semi || 10 }}
+          NOME=$(echo "${{ matrix.strategia }}" | tr ' ' '_')
+          python -m fase9.esperimento9b $S --strategia "${{ matrix.strategia }}" --da $(( ${{ matrix.parte }} * S )) \
+            --passi ${{ inputs.passi || 10000 }} --parte ${NOME}_p${{ matrix.parte }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parte-${{ strategy.job-index }}
+          path: risultati/esperimento9b_*.json.gz
+
+  unisci:
+    needs: corse
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "craftax==1.7.0" "jax==0.12.1"
+      - uses: actions/download-artifact@v4
+        with:
+          path: parti
+          merge-multiple: true
+      - run: mkdir -p risultati && python -m fase9.unisci9b parti/*.json.gz | tee risultati/riassunto9b.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esperimento9b-completo
+          path: |
+            risultati/esperimento9b.json.gz
+            risultati/riassunto9b.txt
