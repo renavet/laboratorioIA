@@ -10,6 +10,7 @@ import statistics
 import sys
 from collections import defaultdict
 
+from .ponte import TRAGUARDI
 from .unisci9a import fmt, riassunto
 
 # Le ricette e le raccolte rare, in ordine di difficoltà.
@@ -33,15 +34,17 @@ def main(file):
         for c in d["corse"]:
             per[c["strategia"]].append(c)
         base, param = d["base"], d["param"]
-    ordine = [s for s in ("casuale", "curiosa locale", "pianificata", "catene senza coppie", "catene") if s in per]
+    ordine = [s for s in ("casuale", "curiosa locale", "pianificata", "catene senza coppie", "catene",
+                                "traguardi") if s in per]
     for s in ordine:
         per[s].sort(key=lambda c: c["seme"])
-    uscita = "risultati/esperimento9b_bis.json.gz" if any(s.startswith("catene") for s in ordine) else \
-        "risultati/esperimento9b.json.gz"
+    uscita = ("risultati/esperimento9d.json.gz" if "traguardi" in ordine else
+              "risultati/esperimento9b_bis.json.gz" if any(s.startswith("catene") for s in ordine) else
+              "risultati/esperimento9b.json.gz")
     with gzip.open(uscita, "wt") as g:
         json.dump({"param": param, "base": base, "corse": {s: per[s] for s in ordine}}, g)
 
-    print(f"Esperimento 9b{'-bis' if 'bis' in uscita else ''}: {', '.join(f'{s} {len(per[s])} semi' for s in ordine)}; {param['passi']} passi.\n")
+    print(f"Esperimento {'9d' if '9d' in uscita else '9b-bis' if 'bis' in uscita else '9b'}: {', '.join(f'{s} {len(per[s])} semi' for s in ordine)}; {param['passi']} passi.\n")
     print("Confronto alla fine (cervello simbolico, che guida la curiosità; albero tra parentesi)")
     for m in ("regole eventi", "vissuto eventi", "regole"):
         print(f"- {m}:")
@@ -54,6 +57,19 @@ def main(file):
         tutti = [bin(t).count("1") for c in per[s] for t in c["traguardi_per_episodio"]]
         ep = [c["episodi"] for c in per[s]]
         print(f"    {s:15} {fmt(tutti, 2)}; episodi in {param['passi']} passi mediana {statistics.median(ep):.0f}")
+    if all("fine_episodi" in c for s in ordine for c in per[s]):
+        meta = param["passi"] // 2
+        print(f"- traguardi per episodio, solo episodi finiti dopo il passo {meta}:")
+        seconda = {}
+        for s in ordine:
+            seconda[s] = [t for c in per[s] for t, f in zip(c["traguardi_per_episodio"], c["fine_episodi"])
+                          if f > meta]
+            print(f"    {s:15} {fmt([bin(t).count('1') for t in seconda[s]], 2)} ({len(seconda[s])} episodi)")
+        print("- quota di episodi della seconda metà che prendono ogni traguardo:")
+        for k, nome in enumerate(TRAGUARDI):
+            q = [sum((t >> k) & 1 for t in seconda[s]) / max(len(seconda[s]), 1) for s in ordine]
+            if any(q):
+                print(f"    {nome:22}" + "".join(f"{s} {100 * x:5.1f}%   " for s, x in zip(ordine, q)))
     print("\nRicette e raccolte rare: semi in cui accadono; mediana del passo della prima volta")
     for az, es in RARI:
         k = f"{az}: {es}"

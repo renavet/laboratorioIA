@@ -292,3 +292,16 @@ def test_88_golosa_trova_la_coppia():
     g = aggiunta_golosa9(v)
     assert {1, NOMI.index("tavolo entro 1")} <= set(g.scelto)
     assert v(g.scelto) > 0.95
+
+
+def test_89_traguardi_associa_esito_e_ignora_morte():
+    from fase9.agenti9 import AgenteTraguardi
+    from fase9.ponte import Passo
+    ag = AgenteTraguardi(CervelloSimbolico9(0, coppie=True), 0)
+    t0 = np.zeros(22, dtype=bool)
+    t1 = t0.copy(); t1[0] = True
+    ag.dopo(Passo(sit("albero"), A["fai"], ("bersaglio -> erba", "legno +1"), False, t1))
+    assert ag.premi == {(A["fai"], ("bersaglio -> erba", "legno +1")): {0}}
+    t2 = t1.copy(); t2[15] = True
+    ag.dopo(Passo(sit("erba"), A["piazza pietra"], ("muore",), True, t2))
+    assert len(ag.premi) == 1 and ag.fatti is None  # la morte non si associa; episodio nuovo

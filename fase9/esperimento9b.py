@@ -25,10 +25,10 @@ from .ponte import AZIONI, DAVANTI, N_AZIONI, Mondo9, nome_esito, prove_costruit
 def una_corsa(strategia, seme, passi, ogni, det_az, cas, vissuto_az, tot_vissuto, prove_piantina):
     t0 = time.time()
     m = Mondo9(seme, vista=True)
-    cs, ca = CervelloSimbolico9(seme, coppie=(strategia == "catene")), CervelloAlbero9(seme)
+    cs, ca = CervelloSimbolico9(seme, coppie=(strategia in ("catene", "traguardi"))), CervelloAlbero9(seme)
     agente = AGENTI[strategia](cs, seme)
     oss = m.osserva()
-    curva, prima_volta, traguardi_ep, ultimi = [], {}, [], None
+    curva, prima_volta, traguardi_ep, ultimi, fine_ep = [], {}, [], None, []
     for i in range(1, passi + 1):
         a = agente.scegli(oss)
         p = m.passo(a)
@@ -40,6 +40,7 @@ def una_corsa(strategia, seme, passi, ogni, det_az, cas, vissuto_az, tot_vissuto
         ultimi = p.traguardi
         if p.fine:
             traguardi_ep.append(_maschera(p.traguardi))
+            fine_ep.append(i)
             ultimi = None
             agente.nuovo_mondo()
         oss = p.oss
@@ -47,9 +48,12 @@ def una_corsa(strategia, seme, passi, ogni, det_az, cas, vissuto_az, tot_vissuto
             curva.append({"passi": i, **misura(cs, ca, det_az, cas, vissuto_az, tot_vissuto)})
     if ultimi is not None:
         traguardi_ep.append(_maschera(ultimi))
+        fine_ep.append(passi)
     return {
         "strategia": strategia, "seme": seme, "curva": curva, "prima_volta": prima_volta, "episodi": m.episodi,
-        "traguardi_per_episodio": traguardi_ep,
+        "traguardi_per_episodio": traguardi_ep, "fine_episodi": fine_ep,
+        "mete": getattr(agente, "mete", None),
+        "premi": [[AZIONI[a], nome_esito(e), sorted(k)] for (a, e), k in getattr(agente, "premi", {}).items()],
         "piantina_casuale": sum(cs.casuale(s, a) for s, a in prove_piantina) / max(len(prove_piantina), 1),
         "regole_simbolico": {AZIONI[a]: cs.descrivi(a) for a in range(N_AZIONI)},
         "ripianificazioni": getattr(agente, "ripianificazioni", None),

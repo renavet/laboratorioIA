@@ -357,8 +357,9 @@ class AgenteCatene(AgentePianificatore):
                 out.append((b, tav, forn))
         return out
 
-    def _catena(self, liv, dorme, chiavi):
-        """Prima azione (chiave, azione) della catena più corta verso una situazione incerta, o None."""
+    def _catena(self, liv, dorme, chiavi, meta=None):
+        """Prima azione (chiave, azione) della catena più corta verso una situazione incerta, o None.
+        `meta(situazione, azione)`: se data, la catena cerca quella invece dell'incerto (9d), anche al primo passo."""
         tipi = {b for b, _, _ in chiavi}
         tav0 = int(any(t for _, t, _ in chiavi))
         forn0 = int(any(f for _, _, f in chiavi))
@@ -383,7 +384,8 @@ class AgenteCatene(AgentePianificatore):
             lv, tav, forn = stato
             for (b, t, f), a in operazioni(stato):
                 sit = situazione(b, lv, t, f, dorme)
-                if prof > 0 and self.valore(sit, a) >= SOGLIA:
+                trovata = meta(sit, a) if meta else (prof > 0 and self.valore(sit, a) >= SOGLIA)
+                if trovata:
                     # trovata: risale alla prima operazione
                     s = stato
                     primo = ((b, t, f), a)
@@ -400,6 +402,21 @@ class AgenteCatene(AgentePianificatore):
                 if nuovo not in visti:
                     visti[nuovo] = (stato, ((b, t, f), a))
                     coda.append((nuovo, prof + 1))
+        return None
+
+    def _piano_catena(self, liv, dorme, stati, prec, chiavi, meta=None):
+        """Piano verso la prima azione della catena (verso l'incerto, o verso `meta`), o None."""
+        primo = self._catena(liv, dorme, chiavi, meta)
+        if primo is None:
+            return None
+        (b, t, f), a = primo
+        if a in AZIONI_CREA:
+            cond = lambda ch: ch[1] >= t and ch[2] >= f
+        else:
+            cond = lambda ch: ch[0] == b
+        return self._verso(stati, prec, cond, a)
+
+    def _traguardi(self, oss, liv, dorme, stati, prec, chiavi):
         return None
 
     def _pianifica(self, oss):
@@ -422,6 +439,10 @@ class AgenteCatene(AgentePianificatore):
                     if piano:
                         self.bisogni += 1
                         return piano
+        # 1b. traguardi (solo l'agente della 9d)
+        piano = self._traguardi(oss, liv, dorme, stati, prec, chiavi)
+        if piano:
+            return piano
         # 2. qualcosa di incerto raggiungibile subito (come la 9b, senza novità)
         valori = self._valori(liv, dorme, chiavi)
         migliore, scelta = SOGLIA, None
@@ -444,17 +465,10 @@ class AgenteCatene(AgentePianificatore):
             self.obiettivo = (situazione(b, liv, tav, forn, dorme), a)
             return self._ricostruisci(prec, st) + [a]
         # 3. catena attraverso l'inventario
-        primo = self._catena(liv, dorme, chiavi)
-        if primo is not None:
-            (b, t, f), a = primo
-            if a in AZIONI_CREA:
-                cond = lambda ch: ch[1] >= t and ch[2] >= f
-            else:
-                cond = lambda ch: ch[0] == b
-            piano = self._verso(stati, prec, cond, a)
-            if piano:
-                self.catene += 1
-                return piano
+        piano = self._piano_catena(liv, dorme, stati, prec, chiavi)
+        if piano:
+            self.catene += 1
+            return piano
         # 4. esplorare
         self.esplorazioni += 1
         confine = None
@@ -469,3 +483,73 @@ class AgenteCatene(AgentePianificatore):
 
 AGENTI["catene"] = AgenteCatene
 AGENTI["catene senza coppie"] = AgenteCatene  # stesso agente, cervello senza ottimismo sulle coppie
+
+
+# --- 9d: usare il modello per i traguardi ---
+
+ESITI_VUOTI = frozenset([(), (SI_SPOSTA,)])
+
+
+class AgenteTraguardi(AgenteCatene):
+    """L'agente a catene che punta anche ai traguardi. Quando un passo sblocca un traguardo (la ricompensa di
+    Craftax), ricorda (azione, esito) di quel passo, salvo gli esiti vuoti e la morte. Poi, dopo i bisogni e prima della
+    curiosità: se un'azione raggiungibile ha un esito previsto legato a un traguardo non ancora preso in questo
+    episodio, ci va; altrimenti cerca nel modello una catena attraverso l'inventario che porti a un tale esito.
+    Se non trova nulla fa come l'agente a catene."""
+    nome = "traguardi"
+
+    def __init__(self, cervello, seme):
+        super().__init__(cervello, seme)
+        self.premi: dict[tuple, set] = {}  # (azione, esito) -> traguardi sbloccati da quel passo
+        self.fatti = None                  # traguardi già presi in questo episodio (vettore booleano)
+        self.mete = 0                      # piani verso un traguardo
+        self.meta_in_corso = None          # (situazione, azione) del traguardo verso cui si va
+        self.fallimenti = Counter()        # mete provate senza traguardo: dopo 2 si lasciano stare
+
+    def dopo(self, passo):
+        super().dopo(passo)
+        ora = np.asarray(passo.traguardi, dtype=bool)
+        prima = self.fatti if self.fatti is not None else np.zeros_like(ora)
+        nuovi = np.flatnonzero(ora & ~prima)
+        if len(nuovi) and passo.esito not in ESITI_VUOTI and MUORE not in passo.esito:
+            self.premi.setdefault((passo.azione, passo.esito), set()).update(int(k) for k in nuovi)
+        if self.meta_in_corso is not None and passo.azione == self.meta_in_corso[1] and not self.piano:
+            if len(nuovi):
+                self.fallimenti.pop(self.meta_in_corso, None)
+            else:
+                self.fallimenti[self.meta_in_corso] += 1
+            self.meta_in_corso = None
+        self.fatti = None if passo.fine else ora
+
+    def _premia(self, sit, a) -> bool:
+        if self.fallimenti[(sit, a)] >= 2:
+            return False
+        k = self.premi.get((a, self.cervello.predict(sit, a)))
+        if not k:
+            return False
+        return self.fatti is None or any(not self.fatti[j] for j in k)
+
+    def _traguardi(self, oss, liv, dorme, stati, prec, chiavi):
+        if not self.premi:
+            return None
+        azioni = {a for a, _ in self.premi}
+        migliori = []
+        for st, ((b, tav, forn), k) in stati.items():
+            for a in azioni:
+                if a in MOVIMENTI and a != st[2]:
+                    continue
+                if self._premia(situazione(b, liv, tav, forn, dorme), a):
+                    migliori.append((k, st, a))
+        if migliori:
+            k, st, a = min(migliori)
+            self.mete += 1
+            (b, tav, forn), _ = stati[st]
+            self.meta_in_corso = (situazione(b, liv, tav, forn, dorme), a)
+            return self._ricostruisci(prec, st) + [a]
+        piano = self._piano_catena(liv, dorme, stati, prec, chiavi, meta=self._premia)
+        if piano:
+            self.mete += 1
+        return piano
+
+
+AGENTI["traguardi"] = AgenteTraguardi
