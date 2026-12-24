@@ -1,0 +1,19 @@
+modello gemini; prove 8706; vissuto 20000 passi (27 s)
+seme 0: regole eventi simbolico 0.710, albero 0.693, llm nomi 0.532, llm anonimi 0.299; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [15, 16] | 972 s
+seme 1: regole eventi simbolico 0.569, albero 0.750, llm nomi 0.762, llm anonimi 0.764; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [7, 13] | 388 s
+seme 2: regole eventi simbolico 0.126, albero 0.157, llm nomi 0.157, llm anonimi 0.157; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [2, 3] | 84 s
+seme 3: regole eventi simbolico 0.697, albero 0.719, llm nomi 0.684, llm anonimi 0.453; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [9, 18] | 682 s
+seme 4: regole eventi simbolico 0.719, albero 0.719, llm nomi 0.723, llm anonimi 0.466; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [9, 11] | 554 s
+seme 5: regole eventi simbolico 0.689, albero 0.728, llm nomi 0.697, llm anonimi 0.449; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [5, 18] | 656 s
+seme 6: regole eventi simbolico 0.648, albero 0.718, llm nomi 0.660, llm anonimi 0.629; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [7, 14] | 608 s
+seme 7: regole eventi simbolico 0.697, albero 0.687, llm nomi 0.629, llm anonimi 0.518; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [16, 18] | 632 s
+seme 8: regole eventi simbolico 0.699, albero 0.747, llm nomi 0.929, llm anonimi 0.552; mai viste simbolico 0.0, albero 0.0, llm nomi 0.7068062827225131, llm anonimi 0.0; chiamate [12, 18] | 1076 s
+seme 9: regole eventi simbolico 0.136, albero 0.155, llm nomi 0.192, llm anonimi 0.210; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [5, 6] | 132 s
+seme 10: regole eventi simbolico 0.718, albero 0.659, llm nomi 0.723, llm anonimi 0.436; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [16, 18] | 789 s
+seme 11: regole eventi simbolico 0.176, albero 0.367, llm nomi 0.232, llm anonimi 0.189; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [4, 8] | 115 s
+seme 12: regole eventi simbolico 0.618, albero 0.740, llm nomi 0.887, llm anonimi 0.222; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [15, 18] | 1109 s
+seme 13: regole eventi simbolico 0.673, albero 0.708, llm nomi 0.668, llm anonimi 0.339; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [14, 18] | 748 s
+seme 14: regole eventi simbolico 0.633, albero 0.698, llm nomi 0.794, llm anonimi 0.438; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [16, 17] | 1041 s
+seme 15: regole eventi simbolico 0.678, albero 0.732, llm nomi 0.785, llm anonimi 0.260; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [11, 18] | 717 s
+seme 16: regole eventi simbolico 0.502, albero 0.531, llm nomi 0.898, llm anonimi 0.428; mai viste simbolico 0.0, albero 0.0, llm nomi 0.9015817223198594, llm anonimi 0.0; chiamate [10, 18] | 385 s
+seme 17: quota esaurita, mi fermo (quota giornaliera esaurita: { "error": { "code": 429, "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 500, model: gemini-3.5-flash-lite, description: Generate content requests per day limit exceeded on Free )
