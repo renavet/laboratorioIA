@@ -2,7 +2,8 @@
 # ripristino della quota di Gemini (8:00 UTC), riprende dai semi mancanti finché la quota del giorno finisce.
 # I semi si accumulano nel ramo "risultati-fase9e" (cartella parti/ + riassunto9e.txt). Il modello si sceglie
 # a mano da "Run workflow" (gemini, groq, mistral); la corsa automatica usa quelli che hanno una chiave.
-# Parte da sola anche quando questo file cambia su un ramo claude/.
+# Parte da sola anche quando questo file cambia su un ramo claude/ (il diario del modello si vede nel log).
+# Nota: con la chiave gratuita, gemini-2.5-flash risponde come gemini-3.5-flash-lite (500 richieste al giorno).
 name: esperimento9e
 on:
   schedule:
@@ -74,10 +75,10 @@ jobs:
           # i modelli girano in parallelo: ognuno ha la sua quota
           for M in $MODELLI; do
             python -m fase9.esperimento9e $SEMI --modello $M --cartella archivio/parti \
-              > archivio/parti/registro_${M}_$P.txt 2> archivio/parti/diario_${M}_$P.txt &
+              > >(tee archivio/parti/registro_${M}_$P.txt) 2> >(tee archivio/parti/diario_${M}_$P.txt >&2) &
           done
           wait
-          tail -n 40 archivio/parti/registro_*_$P.txt
+          sleep 2
       - name: unione e salvataggio nel ramo
         if: always()
         run: |
