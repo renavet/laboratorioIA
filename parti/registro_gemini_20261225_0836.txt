@@ -1,0 +1,14 @@
+modello gemini; prove 8706; vissuto 20000 passi (33 s)
+seme 17: regole eventi simbolico 0.671, albero 0.762, llm nomi 0.831, llm anonimi 0.339; mai viste simbolico 0.0, albero 0.0, llm nomi 0.5654450261780105, llm anonimi 0.0; chiamate [17, 18] | 1376 s
+seme 18: regole eventi simbolico 0.631, albero 0.673, llm nomi 0.728, llm anonimi 0.343; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [5, 17] | 630 s
+seme 19: regole eventi simbolico 0.613, albero 0.701, llm nomi 0.755, llm anonimi 0.388; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [8, 18] | 725 s
+seme 20: regole eventi simbolico 0.643, albero 0.692, llm nomi 0.739, llm anonimi 0.619; mai viste simbolico 0.0, albero 0.0, llm nomi 0.023952095808383235, llm anonimi 0.0; chiamate [15, 18] | 1260 s
+seme 21: regole eventi simbolico 0.723, albero 0.703, llm nomi 0.731, llm anonimi 0.629; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [13, 15] | 1280 s
+seme 22: regole eventi simbolico 0.671, albero 0.689, llm nomi 0.681, llm anonimi 0.710; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [13, 16] | 1185 s
+seme 23: regole eventi simbolico 0.673, albero 0.724, llm nomi 0.741, llm anonimi 0.455; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [10, 15] | 885 s
+seme 24: regole eventi simbolico 0.691, albero 0.897, llm nomi 0.900, llm anonimi 0.571; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [13, 18] | 1992 s
+seme 25: regole eventi simbolico 0.647, albero 0.572, llm nomi 0.755, llm anonimi 0.731; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [11, 18] | 807 s
+seme 26: regole eventi simbolico 0.661, albero 0.817, llm nomi 0.885, llm anonimi 0.686; mai viste simbolico 0.0, albero 0.0, llm nomi 0.7068062827225131, llm anonimi 0.0; chiamate [6, 18] | 1806 s
+seme 27: regole eventi simbolico 0.548, albero 0.551, llm nomi 0.569, llm anonimi 0.484; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [15, 18] | 670 s
+seme 28: regole eventi simbolico 0.756, albero 0.812, llm nomi 0.913, llm anonimi 0.738; mai viste simbolico 0.0, albero 0.0, llm nomi 0.7068062827225131, llm anonimi 0.0; chiamate [8, 16] | 2516 s
+seme 29: regole eventi simbolico 0.157, albero 0.157, llm nomi 0.157, llm anonimi 0.157; mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0; chiamate [2, 3] | 104 s

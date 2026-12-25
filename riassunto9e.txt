@@ -1,13 +1,13 @@
-Modello gemini: 17 semi (semi 0-16), 10000 passi dell'agente ai traguardi.
+Modello gemini: 30 semi (semi 0-29), 10000 passi dell'agente ai traguardi.
 
 - regole eventi (mediana sui semi)
     passi             simbolico        albero      llm nomi   llm anonimi
-       500                0.226         0.320         0.367         0.184
-      1000                0.268         0.453         0.467         0.281
-      2000                0.430         0.526         0.652         0.308
-      4000                0.481         0.655         0.660         0.308
-      7000                0.607         0.657         0.668         0.339
-     10000                0.673         0.708         0.697         0.436
+       500                0.245         0.323         0.379         0.180
+      1000                0.309         0.459         0.484         0.282
+      2000                0.389         0.545         0.660         0.318
+      4000                0.480         0.654         0.668         0.365
+      7000                0.606         0.680         0.685         0.409
+     10000                0.666         0.702         0.730         0.451
 - ricette mai viste (mediana sui semi)
     passi             simbolico        albero      llm nomi   llm anonimi
        500                0.000         0.000         0.000         0.000
@@ -18,26 +18,26 @@ Modello gemini: 17 semi (semi 0-16), 10000 passi dell'agente ai traguardi.
      10000                0.000         0.000         0.000         0.000
 - vissuto eventi (mediana sui semi)
     passi             simbolico        albero      llm nomi   llm anonimi
-       500                0.957         0.954         0.960         0.945
-      1000                0.953         0.956         0.960         0.955
-      2000                0.955         0.953         0.962         0.955
-      4000                0.953         0.954         0.962         0.957
-      7000                0.953         0.955         0.969         0.955
-     10000                0.954         0.968         0.969         0.955
+       500                0.957         0.954         0.960         0.946
+      1000                0.954         0.952         0.960         0.955
+      2000                0.953         0.953         0.962         0.956
+      4000                0.953         0.958         0.966         0.962
+      7000                0.954         0.965         0.974         0.961
+     10000                0.956         0.968         0.976         0.961
 - regole (mediana sui semi)
     passi             simbolico        albero      llm nomi   llm anonimi
-       500                0.826         0.835         0.867         0.853
-      1000                0.830         0.852         0.901         0.865
-      2000                0.859         0.870         0.935         0.865
-      4000                0.886         0.895         0.935         0.876
-      7000                0.879         0.908         0.939         0.878
-     10000                0.898         0.923         0.941         0.866
+       500                0.825         0.838         0.882         0.855
+      1000                0.833         0.854         0.906         0.866
+      2000                0.858         0.878         0.935         0.869
+      4000                0.879         0.897         0.936         0.878
+      7000                0.903         0.914         0.938         0.883
+     10000                0.908         0.922         0.945         0.886
 
-Prove di ricette mai viste per seme: mediana 326
+Prove di ricette mai viste per seme: mediana 326.0
 
 Chiamate al modello e programmi
-  nomi       chiamate mediana 10 (min 2, max 16); token mediana 76536; secondi di modello mediana 33; semi senza programma 0
-  anonimi    chiamate mediana 18 (min 3, max 18); token mediana 128335; secondi di modello mediana 51; semi senza programma 0
+  nomi       chiamate mediana 10.5 (min 2, max 17); token mediana 83257; secondi di modello mediana 35; semi senza programma 0
+  anonimi    chiamate mediana 18.0 (min 3, max 18); token mediana 128934; secondi di modello mediana 53; semi senza programma 0
 
 Confronto per seme a fine corsa (regole eventi)
   seme   0: simbolico 0.710, albero 0.693, llm nomi 0.532, llm anonimi 0.299 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
@@ -57,4 +57,17 @@ Confronto per seme a fine corsa (regole eventi)
   seme  14: simbolico 0.633, albero 0.698, llm nomi 0.794, llm anonimi 0.438 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
   seme  15: simbolico 0.678, albero 0.732, llm nomi 0.785, llm anonimi 0.260 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
   seme  16: simbolico 0.502, albero 0.531, llm nomi 0.898, llm anonimi 0.428 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.902, llm anonimi 0.0
+  seme  17: simbolico 0.671, albero 0.762, llm nomi 0.831, llm anonimi 0.339 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.565, llm anonimi 0.0
+  seme  18: simbolico 0.631, albero 0.673, llm nomi 0.728, llm anonimi 0.343 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  19: simbolico 0.613, albero 0.701, llm nomi 0.755, llm anonimi 0.388 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  20: simbolico 0.643, albero 0.692, llm nomi 0.739, llm anonimi 0.619 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.024, llm anonimi 0.0
+  seme  21: simbolico 0.723, albero 0.703, llm nomi 0.731, llm anonimi 0.629 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  22: simbolico 0.671, albero 0.689, llm nomi 0.681, llm anonimi 0.710 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  23: simbolico 0.673, albero 0.724, llm nomi 0.741, llm anonimi 0.455 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  24: simbolico 0.691, albero 0.897, llm nomi 0.900, llm anonimi 0.571 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  25: simbolico 0.647, albero 0.572, llm nomi 0.755, llm anonimi 0.731 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  26: simbolico 0.661, albero 0.817, llm nomi 0.885, llm anonimi 0.686 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.707, llm anonimi 0.0
+  seme  27: simbolico 0.548, albero 0.551, llm nomi 0.569, llm anonimi 0.484 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
+  seme  28: simbolico 0.756, albero 0.812, llm nomi 0.913, llm anonimi 0.738 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.707, llm anonimi 0.0
+  seme  29: simbolico 0.157, albero 0.157, llm nomi 0.157, llm anonimi 0.157 | mai viste simbolico 0.0, albero 0.0, llm nomi 0.0, llm anonimi 0.0
 
