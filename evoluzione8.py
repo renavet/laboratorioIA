@@ -102,7 +102,10 @@ def _vicine(p):
             if (a + da, l + dl) in griglia]
 
 
-def muta(insieme, rng, n=N_PRIMITIVE):
+def muta(insieme, rng, n=N_PRIMITIVE, vicine=None):
+    """`vicine`: funzione primitiva -> primitive confinanti (per la mossa "sposta"); di base le caselle della
+    Fase 8. La Fase 9c passa la sua."""
+    vicine = vicine or _vicine
     s = set(insieme)
     mossa = rng.choice(("aggiungi", "togli", "sposta"))
     fuori = [p for p in range(n) if p not in s]
@@ -112,7 +115,7 @@ def muta(insieme, rng, n=N_PRIMITIVE):
         s.discard(rng.choice(sorted(s)))
     else:
         p = rng.choice(sorted(s))
-        nuove = [q for q in _vicine(p) if q not in s]
+        nuove = [q for q in vicine(p) if q not in s]
         if nuove:
             s.discard(p)
             s.add(rng.choice(nuove))
@@ -166,7 +169,7 @@ def evolvi(valuta, seme, con_specie=True, popolazione=24, generazioni=40, elite=
             def scegli():
                 return pop[max(rng.sample(range(len(pop)), torneo), key=lambda i: adattate[i])]
             figlio = incrocia(scegli(), scegli(), rng) if rng.random() < p_incrocio else scegli()
-            figlio = muta(figlio, rng, n)
+            figlio = muta(figlio, rng, n, getattr(valuta, "vicine", None))
             nuova.append(figlio)
         pop = nuova
     for i in pop:

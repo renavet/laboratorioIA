@@ -15,6 +15,8 @@ WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "recinto_worke
 class Programma:
     """Un programma `step(griglia, tasca, azione) -> (griglia, tasca)` in esecuzione nel recinto."""
 
+    worker = WORKER  # la Fase 9e usa un altro processo (fase9/recinto9_worker.py)
+
     def __init__(self, codice: str, limite_lotto: float = 60.0):
         self.codice = codice
         self.limite_lotto = limite_lotto
@@ -24,7 +26,7 @@ class Programma:
 
     def _avvia(self):
         self.chiudi()
-        self._p = subprocess.Popen([sys.executable, "-I", WORKER], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        self._p = subprocess.Popen([sys.executable, "-I", self.worker], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, text=True, env={"PATH": os.environ.get("PATH", "")})
         r = self._chiedi({"codice": self.codice}, 10)
         if r is None or not r.get("ok"):
