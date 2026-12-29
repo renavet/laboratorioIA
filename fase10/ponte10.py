@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import subprocess
+import time
 from collections import Counter
 
 from . import mondo10 as M
@@ -137,11 +138,12 @@ def main():
     m = MondoMinecraft(x.seme, x.porta, prova=x.prova, cartella=x.cartella)
     c = CervelloSoglie()
     g, oss = AGENTI[x.agente](c, x.seme), m.osserva()
-    uguali, diversi = Counter(), Counter()
+    uguali, diversi, tempi = Counter(), Counter(), {}
     for _ in range(x.passi):
         a = g.scegli(oss)
-        atteso = esito_simulato(m, a)
+        atteso, t0 = esito_simulato(m, a), time.time()
         p = m.passo(a)
+        tempi.setdefault(M.AZIONI[a].split()[0], []).append(time.time() - t0)
         c.update([(p.situazione, p.azione, p.esito)])
         g.dopo(p)
         oss = p.oss
@@ -151,6 +153,7 @@ def main():
     print(f"concordi {sum(uguali.values())}/{x.passi} (dove succede qualcosa: {uguali[True]})")
     for k, n in diversi.most_common(30):
         print(f"{n:4d}  {k}")
+    print("secondi medi:", {k: round(sum(v) / len(v), 2) for k, v in tempi.items()})
     print("errori del ponte:", dict(m.errori))
     m.chiudi()
 
