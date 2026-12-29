@@ -1,0 +1,203 @@
+{
+ "versione": "1.21.4",
+ "blocchi": {
+  "oak_log": {
+   "scavabile": true,
+   "lascia": [
+    "oak_log"
+   ],
+   "attrezzi": null
+  },
+  "stone": {
+   "scavabile": true,
+   "lascia": [
+    "cobblestone"
+   ],
+   "attrezzi": [
+    "wooden_pickaxe",
+    "stone_pickaxe",
+    "golden_pickaxe",
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "cobblestone": {
+   "scavabile": true,
+   "lascia": [
+    "cobblestone"
+   ],
+   "attrezzi": [
+    "wooden_pickaxe",
+    "stone_pickaxe",
+    "golden_pickaxe",
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "coal_ore": {
+   "scavabile": true,
+   "lascia": [
+    "coal"
+   ],
+   "attrezzi": [
+    "wooden_pickaxe",
+    "stone_pickaxe",
+    "golden_pickaxe",
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "iron_ore": {
+   "scavabile": true,
+   "lascia": [
+    "raw_iron"
+   ],
+   "attrezzi": [
+    "stone_pickaxe",
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "diamond_ore": {
+   "scavabile": true,
+   "lascia": [
+    "diamond"
+   ],
+   "attrezzi": [
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "dirt": {
+   "scavabile": true,
+   "lascia": [
+    "dirt"
+   ],
+   "attrezzi": null
+  },
+  "sand": {
+   "scavabile": true,
+   "lascia": [
+    "sand"
+   ],
+   "attrezzi": null
+  },
+  "obsidian": {
+   "scavabile": true,
+   "lascia": [
+    "obsidian"
+   ],
+   "attrezzi": [
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  },
+  "bedrock": {
+   "scavabile": false,
+   "lascia": [],
+   "attrezzi": null
+  },
+  "crafting_table": {
+   "scavabile": true,
+   "lascia": [
+    "crafting_table"
+   ],
+   "attrezzi": null
+  },
+  "furnace": {
+   "scavabile": true,
+   "lascia": [
+    "furnace"
+   ],
+   "attrezzi": [
+    "wooden_pickaxe",
+    "stone_pickaxe",
+    "golden_pickaxe",
+    "iron_pickaxe",
+    "diamond_pickaxe",
+    "netherite_pickaxe"
+   ]
+  }
+ },
+ "ricette": {
+  "oak_planks": {
+   "ingredienti": {
+    "oak_log": 1
+   },
+   "quanti": 4,
+   "tavolo": false
+  },
+  "stick": {
+   "ingredienti": {
+    "oak_planks": 2
+   },
+   "quanti": 4,
+   "tavolo": false
+  },
+  "crafting_table": {
+   "ingredienti": {
+    "oak_planks": 4
+   },
+   "quanti": 1,
+   "tavolo": false
+  },
+  "wooden_pickaxe": {
+   "ingredienti": {
+    "oak_planks": 3,
+    "stick": 2
+   },
+   "quanti": 1,
+   "tavolo": true
+  },
+  "stone_pickaxe": {
+   "ingredienti": {
+    "cobblestone": 3,
+    "stick": 2
+   },
+   "quanti": 1,
+   "tavolo": true
+  },
+  "furnace": {
+   "ingredienti": {
+    "cobblestone": 8
+   },
+   "quanti": 1,
+   "tavolo": true
+  },
+  "torch": {
+   "ingredienti": {
+    "coal": 1,
+    "stick": 1
+   },
+   "quanti": 4,
+   "tavolo": false
+  },
+  "iron_pickaxe": {
+   "ingredienti": {
+    "iron_ingot": 3,
+    "stick": 2
+   },
+   "quanti": 1,
+   "tavolo": true
+  },
+  "diamond_pickaxe": {
+   "ingredienti": {
+    "diamond": 3,
+    "stick": 2
+   },
+   "quanti": 1,
+   "tavolo": true
+  }
+ },
+ "durata": {
+  "wooden_pickaxe": 59,
+  "stone_pickaxe": 131,
+  "iron_pickaxe": 250,
+  "diamond_pickaxe": 1561
+ }
+}

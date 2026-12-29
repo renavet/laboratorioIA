@@ -1,0 +1,7 @@
+{
+  "name": "ponte-minecraft",
+  "private": true,
+  "description": "Fase 10: ponte tra i cervelli Python e Minecraft (Mineflayer)",
+  "dependencies": { "mineflayer": "4.39.1", "minecraft-data": "3.120.0", "vec3": "0.1.10" },
+  "devDependencies": { "flying-squid": "1.12.0" }
+}

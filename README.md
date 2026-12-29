@@ -34,3 +34,8 @@ artefatto `esperimento9d-completo` (si unisce con `fase9.unisci9b`).
 Esperimento 9e (l'LLM scrive le regole come codice, nomi veri e anonimi: `fase9/llm9.py`): workflow giornaliero
 esperimento9e a puntate con le quote gratuite (segreti GEMINI_API_KEY, GROQ_API_KEY, MISTRAL_API_KEY); semi nel ramo
 `risultati-fase9e`.
+
+Fase 10 (Minecraft, cartella `fase10/`): `mondo10.py` è un'arena simulata con ricette, attrezzi e durata presi da
+minecraft-data 1.21.4 (`dati_1.21.4.json`); `cervelli10.py` impara regole «almeno k»; `agenti10.py` contiene l'agente
+curioso che ragiona all'indietro. Esperimento 10a: Actions -> esperimento10a; artefatto `esperimento10a-completo`.
+`ponte10.py` e `ponte_js/` (`npm install`) portano la stessa arena dentro Minecraft con Mineflayer (10b).
