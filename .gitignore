@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 risultati/
 documenti/
+node_modules/
