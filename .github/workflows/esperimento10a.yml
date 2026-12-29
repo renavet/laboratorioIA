@@ -16,9 +16,11 @@ jobs:
       matrix:
         parte: [0, 1, 2, 3, 4]
         gruppo:
-          - {strategia: curiosa, passi: 5000, semi: 20, da: 1000}
-          - {strategia: casuale, passi: 5000, semi: 20, da: 1000}
-          - {strategia: curiosa, passi: 10000, semi: 6, da: 2000}
+          # 10a (29/12): curiosa e casuale 5000 passi semi 1000-1099, curiosa 10000 passi semi 2000-2029,
+          # con CervelloSoglie(ricontrolla=False). 10a-bis: semi nuovi, eccezioni rare ricontrollate.
+          - {strategia: curiosa, passi: 5000, semi: 10, da: 3000}
+          - {strategia: curiosa, passi: 5000, semi: 10, da: 3050}
+          - {strategia: curiosa, passi: 10000, semi: 6, da: 4000}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

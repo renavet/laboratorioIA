@@ -1,4 +1,4 @@
-"""Test 92-99 della Fase 10: il mondo simulato con le regole di Minecraft, il cervello "almeno k", l'agente."""
+"""Test 92-100 della Fase 10: il mondo simulato con le regole di Minecraft, il cervello "almeno k", l'agente."""
 import random
 
 from fase10 import mondo10 as M
@@ -100,3 +100,18 @@ def test_99_l_agente_curioso_arriva_al_piccone_di_pietra():
         oss = p.oss
     assert "ottieni piccone di pietra" in visti
     assert set(AGENTI) == {"casuale", "curiosa"}
+
+
+def test_100_un_eccezione_rara_si_ricontrolla():
+    for ricontrolla, atteso in ((True, 1.0), (False, 0.0)):
+        c = CervelloSoglie(ricontrolla)
+        for mano in ("vuota", "piccone di legno", "piccone di pietra"):
+            c.update([prova("minerale di diamante", mano)])
+        s, a, e = prova("minerale di diamante", "piccone di ferro")
+        c.update([(s, a, e)])  # il primo diamante
+        assert c.predict(s, a) != e  # la regola più corta lo ignora
+        assert c.uncertainty(s, a) == atteso
+    c = CervelloSoglie()
+    c.update([prova("minerale di diamante", m) for m in ("vuota", "piccone di legno", "piccone di pietra")])
+    c.update([(s, a, e)] * 2)
+    assert c.predict(s, a) == e

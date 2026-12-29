@@ -29,6 +29,7 @@ from . import mondo10 as M
 
 CONTESTI = ((), (0,), (1,), (0, 1))
 COSTO_ECCEZIONE = 3
+CONFERME = 3
 INF = 99
 
 
@@ -132,7 +133,8 @@ class Gruppo:
 class CervelloSoglie:
     nome = "almeno k"
 
-    def __init__(self):
+    def __init__(self, ricontrolla=True):
+        self.ricontrolla = ricontrolla  # False = com'era nella 10a; True dalla 10a-bis
         self.gruppi = [{C: {} for C in CONTESTI} for _ in range(M.N_AZIONI)]
         self.divisi = [None] * M.N_AZIONI  # vedi _scegli_contesto
         self.usati = [{} for _ in range(M.N_AZIONI)]  # {contesto (davanti o None, mano o None): Gruppo}
@@ -191,6 +193,12 @@ class CervelloSoglie:
     def uncertainty(self, sit, a) -> float:
         g, esatto = self.gruppo(sit, a)
         v = np.array(sit[2:], dtype=np.int16)
+        if self.ricontrolla:
+            # un'eccezione vista poche volte (il primo diamante!) la regola più corta la ignora: va ricontrollata
+            x = self.gruppi[a][(0, 1)].get(sit[:2])
+            if x is not None and x.esiti and g.esiti and x.esito() != g.esito() \
+                    and sum(x.esiti.values()) < CONFERME:
+                return 1.0
         riusciti = [x for x in self.usati[a].values() if x.L is not None]
         if riusciti and (not esatto or g.L is None):
             # contesto senza riuscite, mentre altrove l'azione riesce: vale la pena provarla solo con i materiali
